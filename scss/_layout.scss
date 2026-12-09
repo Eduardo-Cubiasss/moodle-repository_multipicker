@@ -1,0 +1,104 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// The frame of the chooser inside the file picker: the title of the step, the bars above the content, the content that scrolls
+// in its own box and the foot with the action of the step. The chooser fills the height of the dialogue and only its content
+// scrolls, so the title, the bars and the action stay in view.
+// @copyright 2026 Didactika.org
+// @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+// The embedded page takes the surface of the file picker around it; theme.js copies that surface into --bs-body-bg.
+body.multipicker-embedded,
+.multipicker-embedded #page,
+.multipicker-embedded #page-content,
+.multipicker-embedded #region-main {
+    background: var(--bs-body-bg);
+}
+
+// The page is the height of the dialogue and the chooser takes what the page leaves, so whatever a theme writes above it makes
+// the chooser shorter and never pushes its foot out of the dialogue.
+.multipicker-embedded {
+    overflow: hidden;
+}
+
+.multipicker-embedded #page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 0;
+}
+
+.multipicker-embedded .embedded-main,
+.multipicker-embedded [role="main"] {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.multipicker-embedded .multipicker-browser {
+    flex: 1 1 auto;
+    height: auto;
+}
+
+.multipicker-browser {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: calc(100vh - 0.5rem);
+    min-height: 0;
+    padding: 1rem;
+    background: var(--dd-surface);
+
+    & > * {
+        flex-shrink: 0;
+        min-width: 0;
+    }
+
+    // The title names the decision of the step; the focus moves to it when the step changes.
+    & [data-multipicker-title] {
+        margin: 0;
+        color: var(--dd-ink);
+
+        &:focus {
+            outline: 0;
+        }
+    }
+
+    // The head of the review: what the step asks, how the files are imported, and the bar to leave files out.
+    & [data-region="review-head"] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    & [data-region="help"] {
+        margin: 0;
+        color: var(--dd-muted);
+    }
+
+    // The content: the only part that scrolls. The padding keeps the ring of focus of the first cards inside its box.
+    & [data-region="stage"] {
+        position: relative;
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 5rem;
+    }
+
+    & .multipicker-results {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 0.25rem;
+    }
+
+    // The foot of the dialogue: a hairline above it, the pager or the way back at the start and the action of the step at the end.
+    & [data-region="foot"] {
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--dd-hairline);
+        background: var(--dd-surface);
+    }
+}

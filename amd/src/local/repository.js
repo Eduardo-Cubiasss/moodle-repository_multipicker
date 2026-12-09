@@ -2,7 +2,7 @@
 // Moodle is free software under the GNU GPL v3 or later.
 
 /**
- * Web service transport and client-side rendering for one chooser scope.
+ * Web service calls of the chooser and the markup rendered from their responses.
  * @module repository_multipicker/local/repository
  * @copyright 2026 Didactika.org
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
@@ -21,7 +21,10 @@ const call = async(methodname, args) => {
     try {
         return await Ajax.call([{methodname, args}])[0];
     } catch (exception) {
-        throw new Error(exception?.message || String(exception));
+        // Keep the code of the exception: an unavailable scope is drawn as a state, not as an error.
+        const error = new Error(exception?.message || String(exception));
+        error.errorcode = exception?.errorcode || '';
+        throw error;
     }
 };
 
@@ -43,7 +46,8 @@ export const request = async(scope, fields) => {
     if (action === 'list') {
         const response = await call('repository_multipicker_get_listing', {scope, path: args.path || '',
             page: args.page || 0, query: args.query || '', draftid: args.draftid || 0});
-        const html = await Templates.render('repository_multipicker/browser/results', {cards: response.cards});
+        const html = await Templates.render('repository_multipicker/browser/results',
+            {cards: response.cards, query: args.query || '', nested: !!args.nested});
         return {...response, html, sources: response.selection ?? null};
     }
     if (action === 'selectall') {

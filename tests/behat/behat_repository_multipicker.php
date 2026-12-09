@@ -309,8 +309,9 @@ class behat_repository_multipicker extends behat_repository_multipicker_base {
                     . '(doc.querySelector("[data-multipicker-root]").dataset.layout==="tree"||button.getBoundingClientRect().right>'
                     . 'button.closest("[data-multipicker-card]").getBoundingClientRect().right-20))'
                     . '&&[...doc.querySelectorAll("[data-multipicker-folder-count]")].every(badge=>'
-                    . 'badge.textContent.trim()==="1 selected")'
-                    . '&&doc.querySelector("[data-multipicker-back]").classList.contains("btn-outline-secondary")'
+                    . '!badge.hidden&&badge.querySelector("[data-multipicker-folder-total]").textContent==="1")'
+                    . '&&!doc.querySelector("[data-multipicker-back]")'
+                    . '&&doc.querySelectorAll("[data-multipicker-location] .breadcrumb-item").length>0'
                     . '&&doc.querySelector("[data-multipicker-layout].active").dataset.multipickerLayout==='
                     . json_encode($view) . ';})()'
             );

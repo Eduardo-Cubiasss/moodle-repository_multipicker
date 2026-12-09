@@ -1,75 +1,170 @@
 {{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
     @template repository_multipicker/browser/shell
+
+    Chooser page embedded in the native file picker, in two steps: choose files and folders, then review the import and
+    decide how it is made. Results, reviews and their loading states are rendered into it by JavaScript.
+
     @copyright 2026 Didactika.org
     @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
     @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
-    Example context (json): {"scope":"example","name":"Server files multipicker","sesskey":"example"}
-}}
 
-<div class="multipicker-browser p-3" data-multipicker-root data-layout="cards" data-scope="{{scope}}" data-sesskey="{{sesskey}}" data-unavailable="{{#str}}unavailable, repository_multipicker{{/str}}" data-folderselection="{{#str}}folderselection, repository_multipicker, {$a}{{/str}}" data-limit="{{#str}}limitroots, repository_multipicker, 500{{/str}}">
-    <h2 class="h5 mb-3">{{name}}</h2>
-    <div class="alert alert-danger py-2 small" data-multipicker-error role="alert" hidden></div>
-    <div class="multipicker-search mb-2" data-multipicker-filters>
-        <div class="mb-2">
-            <label class="small mb-1" for="multipicker-query">{{#str}}search, repository_multipicker{{/str}}</label> {{{searchhelp}}}
-            <div class="multipicker-searchbox">
-                <span class="multipicker-searchicon text-muted">{{#pix}}a/search, core{{/pix}}</span>
-                <input type="search" id="multipicker-query" class="form-control form-control-sm" data-multipicker-query autocomplete="off">
-                <button type="button" class="btn btn-sm btn-link multipicker-searchclear" data-multipicker-clearsearch title="{{#str}}clearsearch, repository_multipicker{{/str}}" aria-label="{{#str}}clearsearch, repository_multipicker{{/str}}" hidden>{{#pix}}e/cancel, core{{/pix}}</button>
+    Context variables required for this template:
+    * scope - Random session scope token.
+    * sesskey - Session key.
+    * searchhelp - Help icon HTML for search.
+    * copyhelp - Help icon HTML for the import method.
+    * foldershelp - Help icon HTML for keeping source folders.
+
+    Example context (json):
+    {"scope":"example","sesskey":"example","searchhelp":"","copyhelp":"","foldershelp":""}
+}}
+<div class="multipicker-browser" data-multipicker-root data-layout="cards" data-step="choose" data-scope="{{scope}}" data-sesskey="{{sesskey}}"
+    data-unavailable="{{#str}}unavailable, repository_multipicker{{/str}}"
+    data-folderselection="{{#str}}folderselection, repository_multipicker, {$a}{{/str}}"
+    data-limit="{{#str}}limitroots, repository_multipicker, 500{{/str}}"
+    data-choosetitle="{{#str}}choosetitle, repository_multipicker{{/str}}"
+    data-reviewtitle="{{#str}}reviewtitle, repository_multipicker{{/str}}"
+    data-reviewnone="{{#str}}review, repository_multipicker{{/str}}"
+    data-reviewone="{{#str}}reviewone, repository_multipicker{{/str}}"
+    data-reviewmany="{{#str}}reviewcount, repository_multipicker, {$a}{{/str}}"
+    data-importnone="{{#str}}import, repository_multipicker{{/str}}"
+    data-importone="{{#str}}importone, repository_multipicker{{/str}}"
+    data-importmany="{{#str}}importcount, repository_multipicker, {$a}{{/str}}"
+    data-shown="{{#str}}itemsshown, repository_multipicker, {$a}{{/str}}"
+    data-toimport="{{#str}}filestoimport, repository_multipicker, {$a}{{/str}}"
+    data-showmore="{{#str}}showmore, repository_multipicker{{/str}}"
+    data-range="{{#str}}range, repository_multipicker, {"from":"{from}","to":"{to}","total":"{total}"}{{/str}}"
+    data-showingrange="{{#str}}showingrange, repository_multipicker, {"from":"{from}","to":"{to}","total":"{total}"}{{/str}}""
+    data-reopen="{{#str}}reopen, repository_multipicker{{/str}}">
+
+    <h2 class="h5" data-multipicker-title tabindex="-1">{{#str}}choosetitle, repository_multipicker{{/str}}</h2>
+    <div class="visually-hidden" role="status" data-multipicker-announce></div>
+
+    <div data-multipicker-filters>
+        <div data-region="toolbar">
+            <div role="search">
+                <label class="visually-hidden" for="multipicker-query">{{#str}}search, repository_multipicker{{/str}}</label>
+                {{#pix}}a/search, core{{/pix}}
+                <input type="search" id="multipicker-query" class="form-control" data-multipicker-query autocomplete="off"
+                    enterkeyhint="search" placeholder="{{#str}}search, repository_multipicker{{/str}}">
+                <button type="button" class="btn btn-link btn-icon btn-sm" data-multipicker-clearsearch
+                    title="{{#str}}clearsearch, repository_multipicker{{/str}}"
+                    aria-label="{{#str}}clearsearch, repository_multipicker{{/str}}" hidden>{{#pix}}e/cancel, core{{/pix}}</button>
+            </div>
+            {{{searchhelp}}}
+            <div class="btn-group" role="group" data-region="layouts" aria-label="{{#str}}view, core{{/str}}">
+                <button class="btn btn-outline-secondary btn-icon btn-sm active" type="button" data-multipicker-layout="cards" aria-pressed="true"
+                    title="{{#str}}cards, repository_multipicker{{/str}}" aria-label="{{#str}}cards, repository_multipicker{{/str}}">{{#pix}}a/view_icon_active, core{{/pix}}</button>
+                <button class="btn btn-outline-secondary btn-icon btn-sm" type="button" data-multipicker-layout="list" aria-pressed="false"
+                    title="{{#str}}list, repository_multipicker{{/str}}" aria-label="{{#str}}list, repository_multipicker{{/str}}">{{#pix}}a/view_list_active, core{{/pix}}</button>
+                <button class="btn btn-outline-secondary btn-icon btn-sm" type="button" data-multipicker-layout="tree" aria-pressed="false"
+                    title="{{#str}}tree, repository_multipicker{{/str}}" aria-label="{{#str}}tree, repository_multipicker{{/str}}">{{#pix}}e/increase_indent, core{{/pix}}</button>
             </div>
         </div>
-        <div class="multipicker-copy-options">
-            <div>
-                <label class="small mb-1" for="multipicker-copy">{{#str}}copymode, repository_multipicker{{/str}}</label> {{{copyhelp}}}
-                <select class="form-control form-control-sm" id="multipicker-copy" data-multipicker-copymode>
-                    <option value="copy">{{#str}}copy, repository_multipicker{{/str}}</option>
-                    <option value="reference" data-multipicker-reference>{{#str}}reference, repository_multipicker{{/str}}</option>
-                </select>
+    </div>
+
+    <div data-multipicker-locationbar>
+        <div data-region="location">
+            <nav data-multipicker-location aria-label="{{#str}}location, repository_multipicker{{/str}}"><ol class="breadcrumb"></ol></nav>
+        </div>
+    </div>
+
+    <div data-multipicker-selection-actions>
+        <div data-region="selection">
+            <span data-multipicker-selectionstatus role="status">
+                <span class="spinner-border spinner-border-sm" data-multipicker-spinner aria-hidden="true" hidden></span>
+                <span data-multipicker-idle>{{#str}}selectedcount, repository_multipicker, <strong data-multipicker-count>0</strong>{{/str}}</span>
+                <span data-multipicker-working hidden>{{#str}}countingfiles, repository_multipicker{{/str}}</span>
+            </span>
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-selectall>
+                <span class="spinner-border spinner-border-sm" data-multipicker-spinner aria-hidden="true" hidden></span>
+                <span data-multipicker-idle>{{#str}}selectall, repository_multipicker{{/str}}</span>
+                <span data-multipicker-working hidden>{{#str}}selectingall, repository_multipicker{{/str}}</span>
+            </button>
+            <button class="btn btn-outline-secondary btn-sm ms-auto" type="button" data-multipicker-clear>{{#str}}clear, repository_multipicker{{/str}}</button>
+        </div>
+    </div>
+
+    <div data-multipicker-review-actions hidden>
+        <div data-region="review-head">
+            <p data-region="help">{{#str}}reviewhelp, repository_multipicker{{/str}}</p>
+            <form data-region="import-options" data-multipicker-options>
+                <fieldset data-multipicker-methods>
+                    <legend>{{#str}}copymode, repository_multipicker{{/str}} {{{copyhelp}}}</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="multipicker-copymode" id="multipicker-copymode-copy" value="copy"
+                            data-multipicker-copymode checked>
+                        <label class="form-check-label" for="multipicker-copymode-copy">{{#str}}copy, repository_multipicker{{/str}}</label>
+                    </div>
+                    <div class="form-check" data-multipicker-reference>
+                        <input class="form-check-input" type="radio" name="multipicker-copymode" id="multipicker-copymode-reference"
+                            value="reference" data-multipicker-copymode>
+                        <label class="form-check-label" for="multipicker-copymode-reference">{{#str}}reference, repository_multipicker{{/str}}</label>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>{{#str}}destination, repository_multipicker{{/str}}</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="multipicker-preserve" data-multipicker-preserve checked>
+                        <label class="form-check-label" for="multipicker-preserve">{{#str}}preservefolders, repository_multipicker{{/str}}</label>
+                        {{{foldershelp}}}
+                    </div>
+                </fieldset>
+            </form>
+            <div data-region="selection" data-multipicker-reviewbar>
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-reviewselectall>{{#str}}selectall, repository_multipicker{{/str}}</button>
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-reviewclear>{{#str}}clear, repository_multipicker{{/str}}</button>
+                <button class="btn btn-secondary btn-tonal btn-sm ms-auto" type="button" data-multipicker-remove disabled>{{#pix}}e/cancel, core{{/pix}} {{#str}}remove, repository_multipicker{{/str}}</button>
             </div>
-            <div class="d-flex align-items-end pb-1">
-                <label class="small mb-0"><input type="checkbox" class="multipicker-inline-end-gap" data-multipicker-preserve checked> {{#str}}preservefolders, repository_multipicker{{/str}}</label> {{{foldershelp}}}
+        </div>
+    </div>
+
+    <div class="alert alert-danger" data-multipicker-error role="alert" hidden></div>
+
+    <div data-region="stage">
+        <div class="multipicker-results" data-multipicker-results tabindex="-1"></div>
+        <div data-multipicker-failure hidden>
+            <div class="alert alert-danger" role="status">
+                <span data-multipicker-failure-message></span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-multipicker-retry>{{#pix}}i/reload, core{{/pix}} {{#str}}tryagain, repository_multipicker{{/str}}</button>
             </div>
         </div>
     </div>
-    <div class="d-flex justify-content-between align-items-center mb-2" data-multipicker-selection-actions>
-        <div>
-            <button class="btn btn-sm btn-link px-1" type="button" data-multipicker-selectall>{{#str}}selectall, repository_multipicker{{/str}}</button>
-            <button class="btn btn-sm btn-link px-1" type="button" data-multipicker-clear>{{#str}}clear, repository_multipicker{{/str}}</button>
-        </div>
-        <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}}view, core{{/str}}">
-            <button class="btn btn-outline-secondary active" type="button" data-multipicker-layout="cards" aria-pressed="true" title="{{#str}}cards, repository_multipicker{{/str}}" aria-label="{{#str}}cards, repository_multipicker{{/str}}">{{#pix}}a/view_icon_active, core{{/pix}}</button>
-            <button class="btn btn-outline-secondary" type="button" data-multipicker-layout="list" aria-pressed="false" title="{{#str}}list, repository_multipicker{{/str}}" aria-label="{{#str}}list, repository_multipicker{{/str}}">{{#pix}}a/view_list_active, core{{/pix}}</button>
-            <button class="btn btn-outline-secondary" type="button" data-multipicker-layout="tree" aria-pressed="false" title="{{#str}}tree, repository_multipicker{{/str}}" aria-label="{{#str}}tree, repository_multipicker{{/str}}">{{#pix}}a/view_tree_active, core{{/pix}}</button>
-        </div>
-    </div>
-    <div class="d-flex align-items-center justify-content-between mb-2">
-        <button class="btn btn-sm btn-outline-secondary multipicker-back" type="button" data-multipicker-back hidden>{{#pix}}t/left, core{{/pix}} {{#str}}back, repository_multipicker{{/str}}</button>
-        <nav class="multipicker-crumbs small text-muted multipicker-push-end" data-multipicker-location aria-label="{{#str}}location, repository_multipicker{{/str}}"></nav>
-    </div>
-    <div class="mb-2" data-multipicker-review-actions hidden>
-        <p class="small text-muted mb-1">{{#str}}reviewhelp, repository_multipicker{{/str}}</p>
-        <div class="d-flex align-items-center flex-wrap">
-            <button class="btn btn-sm btn-link px-1" type="button" data-multipicker-reviewselectall>{{#str}}selectall, repository_multipicker{{/str}}</button>
-            <button class="btn btn-sm btn-link px-1" type="button" data-multipicker-reviewclear>{{#str}}clear, repository_multipicker{{/str}}</button>
-            <button class="btn btn-sm btn-outline-danger multipicker-push-end" type="button" data-multipicker-remove disabled>{{#pix}}t/delete, core{{/pix}} {{#str}}remove, repository_multipicker{{/str}}</button>
+
+    <div data-region="foot">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <nav data-region="pager" data-multipicker-pagination aria-label="{{#str}}pages, repository_multipicker{{/str}}" hidden>
+                <span class="multipicker-range" data-multipicker-range></span>
+                <div class="btn-group" role="group" aria-label="{{#str}}pages, repository_multipicker{{/str}}">
+                    <button type="button" class="btn btn-outline-secondary btn-icon btn-sm" data-multipicker-previous
+                        title="{{#str}}previouspage, repository_multipicker{{/str}}"
+                        aria-label="{{#str}}previouspage, repository_multipicker{{/str}}">{{#pix}}i/previous, core{{/pix}}</button>
+                    <button type="button" class="btn btn-outline-secondary btn-icon btn-sm" data-multipicker-next
+                        title="{{#str}}nextpage, repository_multipicker{{/str}}"
+                        aria-label="{{#str}}nextpage, repository_multipicker{{/str}}">{{#pix}}i/next, core{{/pix}}</button>
+                </div>
+            </nav>
+            <button class="btn btn-outline-secondary" type="button" data-multipicker-reviewback hidden>{{#str}}back, repository_multipicker{{/str}}</button>
+            <button class="btn btn-primary ms-auto" type="button" data-multipicker-review disabled>{{#str}}review, repository_multipicker{{/str}}</button>
+            <button class="btn btn-primary ms-auto" type="button" data-multipicker-import hidden>{{#str}}import, repository_multipicker{{/str}}</button>
         </div>
     </div>
-    <div class="multipicker-stage">
-        <div class="multipicker-results" data-multipicker-results aria-live="polite"></div>
-        <div class="multipicker-loading" data-multipicker-loading role="status" hidden>
-            <div class="spinner-border text-primary" aria-hidden="true"></div>
-            <span class="small">{{#str}}loading, repository_multipicker{{/str}}</span>
-        </div>
-    </div>
-    <div class="d-flex justify-content-between align-items-center my-2" data-multipicker-pagination>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-multipicker-previous hidden>{{#str}}previous, core{{/str}}</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-multipicker-next hidden>{{#str}}next, core{{/str}}</button>
-    </div>
-    <div class="d-flex align-items-center justify-content-between border-top pt-2 multipicker-footer">
-        <span class="small"><strong data-multipicker-count>0</strong> {{#str}}selected, repository_multipicker{{/str}}</span>
-        <div class="d-flex align-items-center">
-            <button class="btn btn-primary" type="button" data-multipicker-review disabled>{{#str}}review, repository_multipicker{{/str}} {{#pix}}t/right, core{{/pix}}</button>
-            <button class="btn btn-primary" type="button" data-multipicker-import hidden>{{#str}}import, repository_multipicker{{/str}} {{#pix}}t/right, core{{/pix}}</button>
-        </div>
-    </div>
+
+    {{> repository_multipicker/browser/skeleton }}
 </div>

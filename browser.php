@@ -25,22 +25,32 @@
 
 require(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/repository/lib.php');
-require_login();
+
 $token = required_param('scope', PARAM_ALPHANUM);
-$scope = \repository_multipicker\local\browser::scope($token, optional_param('draftid', 0, PARAM_INT));
-// Like core repository requests, enter the owning form's course and activity, not only the site.
+
+// A scope lives in the session of the user who opened the filemanager, so it can only be read once logged in.
+require_login(null, false);
+$scope = \repository_multipicker\local\browser::scope($token);
+
+// Like core repository requests, enter the owning form's course and activity, not only the site,
+// and check the repository capability in that same context.
 [$context, $course, $cm] = get_context_info_array($scope['contextid']);
 require_login($course, false, $cm, false, true);
+require_capability('repository/multipicker:view', $context);
+
 $PAGE->set_context($context);
 $PAGE->set_url('/repository/multipicker/browser.php', ['scope' => $token]);
 $PAGE->set_pagelayout('embedded');
 $PAGE->set_title(get_string('pluginname', 'repository_multipicker'));
+// The chooser is a part of the file picker, not a page of the activity: the header of the activity, with its completion
+// and its dates, would take the top of the dialogue and push the chooser out of it.
+$PAGE->activityheader->disable();
 
 $PAGE->requires->js_call_amd('repository_multipicker/browser', 'init', [$token]);
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template(
     'repository_multipicker/browser/shell',
-    ['scope' => $token, 'name' => get_string('pluginname', 'repository_multipicker'), 'sesskey' => sesskey(),
+    ['scope' => $token, 'sesskey' => sesskey(),
         'searchhelp' => $OUTPUT->help_icon('search', 'repository_multipicker'),
         'copyhelp' => $OUTPUT->help_icon('copymode', 'repository_multipicker'),
         'foldershelp' => $OUTPUT->help_icon('preservefolders', 'repository_multipicker')]

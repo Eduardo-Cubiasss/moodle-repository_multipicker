@@ -64,7 +64,8 @@ class get_listing extends api {
         $params = self::validate_parameters(self::execute_parameters(), compact('scope', 'path', 'page', 'query', 'draftid'));
         $bound = self::open_scope($params['scope'], $params['draftid']);
         $listing = browser::listing($bound, input::path($params['path']), max(0, $params['page']), $params['query']);
-        $result = ['cards' => $listing['cards'], 'page' => $listing['page'], 'previous' => $listing['previous'],
+        $result = ['cards' => $listing['cards'], 'page' => $listing['page'], 'total' => $listing['total'],
+            'previous' => $listing['previous'],
             'next' => $listing['next'], 'parent' => $listing['parent'], 'location' => $listing['location'],
             'crumbs' => $listing['crumbs'] ?? []];
         if (isset($listing['selection'])) {
@@ -82,19 +83,21 @@ class get_listing extends api {
         return new external_single_structure([
             'cards' => new external_multiple_structure(new external_single_structure([
                 'source' => new external_value(PARAM_TEXT, 'Encoded source node'),
-                'name' => new external_value(PARAM_TEXT, 'Visible name'),
+                'name' => new external_value(PARAM_TEXT, 'Visible name, without the type of an activity'),
+                'type' => new external_value(PARAM_TEXT, 'Type of the activity the node is, or empty'),
                 'folder' => new external_value(PARAM_BOOL, 'Whether the node is a directory'),
                 'size' => new external_value(PARAM_TEXT, 'Readable file size'),
                 'author' => new external_value(PARAM_TEXT, 'File author'),
                 'license' => new external_value(PARAM_TEXT, 'File licence'),
             ])),
             'page' => new external_value(PARAM_INT, 'Zero-based page'),
+            'total' => new external_value(PARAM_INT, 'Nodes in the directory, or -1 when a search does not know it'),
             'previous' => new external_value(PARAM_BOOL, 'Whether a previous page exists'),
             'next' => new external_value(PARAM_BOOL, 'Whether a next page exists'),
             'parent' => new external_value(PARAM_TEXT, 'Encoded parent directory'),
             'location' => new external_value(PARAM_TEXT, 'Readable directory location'),
             'crumbs' => new external_multiple_structure(new external_single_structure([
-                'name' => new external_value(PARAM_TEXT, 'Directory name'),
+                'name' => new external_value(PARAM_TEXT, 'Directory name, without the type of an activity'),
                 'path' => new external_value(PARAM_TEXT, 'Encoded directory'),
             ])),
             'selection' => new external_multiple_structure(

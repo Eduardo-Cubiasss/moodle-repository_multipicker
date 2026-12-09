@@ -1,0 +1,175 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// Where the chooser is and how to move: the breadcrumb of the folder that is open, the control that switches between cards,
+// list and tree, and the arrows of the pages of a folder.
+// @copyright 2026 Didactika.org
+// @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+.multipicker-browser {
+    // The toolbar: the search grows and the view control keeps its size at the end; on a narrow screen the control goes under it.
+    & [data-region="toolbar"] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+    }
+
+    // The breadcrumb, on one line. Every level but the open one gives up its width first and is cut with an ellipsis, so the
+    // open folder stays in view; the full route is the title of the bar. Every level, the first as well, follows the mark of
+    // a folder, so a route of one level still reads as a place.
+    & [data-region="location"] {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    & nav[data-multipicker-location] {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    & .breadcrumb.breadcrumb {
+        flex-wrap: nowrap;
+        min-width: 0;
+        margin: 0;
+        padding: 0.25rem 0;
+        overflow: hidden;
+        border-radius: 0;
+        background: none;
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+
+    & .breadcrumb .breadcrumb-item {
+        display: flex;
+        flex: 0 10 auto;
+        align-items: center;
+        min-width: 2.5rem;
+        overflow: hidden;
+        color: var(--dd-muted);
+        white-space: nowrap;
+        overflow-wrap: normal;
+
+        &.active {
+            flex: 0 1 auto;
+            min-width: 0;
+            color: var(--dd-ink);
+            font-weight: 600;
+        }
+
+        & + .breadcrumb-item {
+            padding-left: 0;
+        }
+
+        &::before {
+            flex: none;
+            float: none;
+            padding: 0 0.375rem;
+            color: var(--dd-line);
+            content: "\203A";
+            font-size: 1.15em;
+            line-height: 1.2;
+        }
+
+        &:first-child::before {
+            padding-left: 0;
+        }
+
+        & > span,
+        & > button {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        // A level above the open one is a button that opens it, drawn as the links of a breadcrumb.
+        & > button {
+            max-width: 12rem;
+            padding: 0.125rem 0.5rem;
+            border: 0;
+            border-radius: var(--dd-radius-btn);
+            background: none;
+            color: var(--dd-muted);
+            font: inherit;
+            cursor: pointer;
+            transition: background-color var(--dd-ease), color var(--dd-ease), box-shadow var(--dd-ease);
+
+            &:hover {
+                background-color: var(--dd-primary-soft);
+                color: var(--dd-primary-ink);
+            }
+
+            &:active {
+                background-color: var(--dd-primary-soft-2);
+            }
+
+            &:focus {
+                outline: 0;
+            }
+
+            &:focus-visible {
+                box-shadow: 0 0 0 3px var(--dd-ring);
+            }
+        }
+
+        &.active > span {
+            padding: 0.125rem 0.5rem;
+        }
+    }
+
+    // The view control: a segmented control, its buttons touching, the chosen one tinted. Only its outer corners are rounded.
+    & [data-region="layouts"].btn-group {
+        flex: none;
+        margin-left: auto;
+
+        & > .btn.btn-icon {
+            border-radius: 0;
+        }
+
+        & > .btn.btn-icon:first-child {
+            border-top-left-radius: var(--dd-radius-btn);
+            border-bottom-left-radius: var(--dd-radius-btn);
+        }
+
+        & > .btn.btn-icon:last-child {
+            border-top-right-radius: var(--dd-radius-btn);
+            border-bottom-right-radius: var(--dd-radius-btn);
+        }
+
+        // The chosen view: the tint of its colour and a border of it, above the borders of its neighbours.
+        & > .btn.btn.btn-icon:is(.active, [aria-pressed="true"]) {
+            z-index: 1;
+            border-color: var(--dd-c);
+            background-color: var(--dd-c-soft-2);
+            box-shadow: none;
+            color: var(--dd-c-ink);
+        }
+    }
+
+    // The pager of a list: the range and the two arrows, small outline icon buttons apart from each other. An arrow that leads
+    // nowhere stays where it is, disabled, so the row keeps its width.
+    & [data-region="pager"] {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--dd-muted);
+        font-size: 0.875rem;
+
+        & .btn-group {
+            gap: 0.25rem;
+
+            & > .btn.btn-icon {
+                margin-left: 0;
+                border-radius: var(--dd-radius-icon-sm);
+            }
+        }
+    }
+
+    & .multipicker-range {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+}

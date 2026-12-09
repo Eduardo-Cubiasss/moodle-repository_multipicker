@@ -1,13 +1,40 @@
 {{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
     @template repository_multipicker/browser/review
+
+    One reviewed destination level, with a warning when some selected files cannot be imported.
+
     @copyright 2026 Didactika.org
     @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
     @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
-    Example context (json): {"count":2,"summary":"1 of the 2 selected files cannot be imported.","nodes":[{"name":"example.pdf","source":"example","missing":true}]}
+
+    Context variables required for this template:
+    * summary - Warning about files whose stored content is missing, if any.
+    * nodes - Destination files and folders of this level, rendered with repository_multipicker/browser/review_node.
+    * next - Whether another page of this level exists.
+    * nextpage - Next zero-based page.
+    * path - Reviewed destination folder.
+
+    Example context (json):
+    {"count":2,"summary":"1 of the 2 selected files cannot be imported.","nodes":[{"name":"example.pdf","source":"example","missing":true}]}
 }}
-{{#summary}}<div class="alert alert-warning py-2 small" role="status">{{summary}}</div>{{/summary}}
-<ul class="list-unstyled multipicker-reviewtree">
+{{#summary}}<div class="alert alert-warning small mb-2" role="status">{{summary}}</div>{{/summary}}
+<ul class="multipicker-reviewtree">
     {{#nodes}}{{> repository_multipicker/browser/review_node}}{{/nodes}}
 </ul>
-
-{{#next}}<button type="button" class="btn btn-sm btn-link" data-multipicker-reviewpage="{{nextpage}}" data-path="{{path}}">{{#str}}next, core{{/str}}</button>{{/next}}
+{{#next}}<button type="button" class="btn btn-link btn-sm" data-multipicker-reviewpage="{{nextpage}}" data-path="{{path}}">{{#str}}showmore, repository_multipicker{{/str}}</button>{{/next}}
