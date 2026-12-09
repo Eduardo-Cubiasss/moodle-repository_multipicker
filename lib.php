@@ -47,6 +47,15 @@ class repository_multipicker extends repository_local {
     }
 
     /**
+     * The name comes from language strings, so core's ignored plugin-name setting is not offered.
+     * With no type or instance options, core shows no settings page for this repository.
+     * @return array Type settings.
+     */
+    public static function get_type_option_names() {
+        return [];
+    }
+
+    /**
      * Reuse the exact Server files hierarchy and source permissions.
      * @param string $path Native source path.
      * @param string $query Search terms.
@@ -79,26 +88,21 @@ class repository_multipicker extends repository_local {
      * @return array Listing.
      */
     public function get_listing($path = '', $page = '') {
-        global $SESSION, $USER;
+        global $USER;
         if (optional_param('env', '', PARAM_ALPHA) !== 'filemanager') {
             return parent::get_listing($path, $page);
         }
         require_capability('repository/multipicker:view', $this->context);
         $token = bin2hex(random_bytes(24));
-        $SESSION->repository_multipicker = $SESSION->repository_multipicker ?? [];
-        foreach ($SESSION->repository_multipicker as $key => $value) {
-            if ($value['expires'] < time()) {
-                unset($SESSION->repository_multipicker[$key]);
-            }
-        }
-        $SESSION->repository_multipicker[$token] = [
+        // Expired scopes leave the session cache through its time-to-live.
+        \repository_multipicker\local\scope_cache::set($token, [
             'userid' => $USER->id, 'expires' => time() + 3600, 'repositoryid' => $this->id,
             'contextid' => $this->context->id, 'draftid' => optional_param('itemid', 0, PARAM_INT),
             'types' => $this->options['mimetypes'] ?? ['*'],
             'maxbytes' => optional_param('maxbytes', -1, PARAM_INT),
             'areamaxbytes' => optional_param('areamaxbytes', -1, PARAM_INT),
             'name' => get_string('pluginname', 'repository_multipicker'),
-        ];
+        ]);
         return ['nologin' => true, 'nosearch' => true, 'norefresh' => true, 'allowcaching' => false,
             'object' => ['type' => 'text/html', 'src' => (new moodle_url(
                 '/repository/multipicker/browser.php',

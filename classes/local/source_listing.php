@@ -54,7 +54,11 @@ final class source_listing {
         return ['cards' => $cards, 'path' => $path, 'page' => max(0, $page),
             'selection' => self::selection($nodes, $search),
             'previous' => $page > 0, 'next' => $search ? !empty($listing['pages']) : count($nodes) > ($page + 1) * 30,
-            'parent' => $parent['path'] ?? '', 'location' => implode(' / ', array_column($listing['path'] ?? [], 'name'))];
+            'parent' => $parent['path'] ?? '', 'location' => implode(' / ', array_column($listing['path'] ?? [], 'name')),
+            'crumbs' => array_map(
+                static fn($crumb) => ['name' => $crumb['name'], 'path' => $crumb['path']],
+                $listing['path'] ?? []
+            )];
     }
 
     /**
@@ -106,7 +110,7 @@ final class source_listing {
     public static function context_card(\file_info $child): array {
         return ['source' => base64_encode(json_encode($child->get_params())),
             'name' => $child->get_visible_name(), 'folder' => $child->is_directory(),
-            'size' => $child->is_directory() ? '' : display_size($child->get_filesize())];
+            'size' => $child->is_directory() ? '' : display_size($child->get_filesize()), 'author' => '', 'license' => ''];
     }
 
     /**
@@ -117,7 +121,7 @@ final class source_listing {
      * @return array|null Result.
      */
     private static function selection(array $nodes, bool $search): ?array {
-        if ($search || count($nodes) > 500) {
+        if ($search || count($nodes) > browser::MAXROOTS) {
             return null;
         }
         return array_map(static fn($child) => $child['path'] ?? $child['source'], $nodes);

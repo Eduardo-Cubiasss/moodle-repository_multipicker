@@ -52,6 +52,7 @@ export const register = (root, actions) => {
         const reviewToggle = target.closest(Selectors.reviewToggle);
         const reviewDelete = target.closest(Selectors.reviewDelete);
         const reviewPage = target.closest(Selectors.reviewPage);
+        const crumb = target.closest(Selectors.crumb);
         if (reviewDelete) {
             actions.remove([reviewDelete.dataset.multipickerDelete]);
         } else if (reviewPage) {
@@ -64,6 +65,12 @@ export const register = (root, actions) => {
             actions.treePage(more);
         } else if (layout) {
             actions.layout(layout.dataset.multipickerLayout);
+        } else if (crumb) {
+            actions.crumb(crumb.dataset.multipickerCrumb);
+        } else if (target.closest(Selectors.reviewSelectAll)) {
+            actions.reviewSelectAll();
+        } else if (target.closest(Selectors.reviewClear)) {
+            actions.reviewClear();
         } else if (target.closest(Selectors.back)) {
             actions.back();
         } else if (target.closest(Selectors.clear)) {

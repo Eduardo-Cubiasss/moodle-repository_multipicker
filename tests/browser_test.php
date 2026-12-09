@@ -25,6 +25,7 @@
 namespace repository_multipicker;
 
 use repository_multipicker\local\browser;
+use repository_multipicker\local\scope_cache;
 
 /**
  * Verify source authorization and native draft preflight.
@@ -38,7 +39,7 @@ final class browser_test extends \advanced_testcase {
      * @return array Scope and source directory.
      */
     private function fixture(): array {
-        global $USER, $SESSION;
+        global $USER;
         $this->resetAfterTest();
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
@@ -55,7 +56,7 @@ final class browser_test extends \advanced_testcase {
         }
         $scope = ['userid' => $USER->id, 'expires' => time() + 3600, 'draftid' => file_get_unused_draft_itemid(),
             'types' => ['*'], 'maxbytes' => -1, 'areamaxbytes' => -1, 'contextid' => $context->id];
-        $SESSION->repository_multipicker['test'] = $scope;
+        scope_cache::set('test', $scope);
         $directory = get_file_browser()->get_file_info($context, 'mod_folder', 'content', 0, '/', '.');
         $source = base64_encode(json_encode($directory->get_params()));
         return [$scope, $source];
@@ -65,7 +66,7 @@ final class browser_test extends \advanced_testcase {
      * Recursive selections copy files once and retain original metadata.
      */
     public function test_recursive_import_preserves_metadata_and_rejects_replay(): void {
-        global $SESSION, $USER;
+        global $USER;
         [$scope, $source] = $this->fixture();
         $counts = [];
         $files = browser::review($scope, [$source, $source], 2, '/', 'preserve', [], $counts);
@@ -79,8 +80,8 @@ final class browser_test extends \advanced_testcase {
         $this->assertSame(2, $counts[$source]);
         browser::review($scope, [$source], 2, '/', 'preserve', [$files[0]['source']], $counts);
         $this->assertSame(1, $counts[$source]);
-        $SESSION->repository_multipicker['test'] += ['sources' => [$source], 'approval' => $files,
-            'maxfiles' => 2, 'basepath' => '/'];
+        scope_cache::update('test', ['sources' => [$source], 'approval' => browser::fingerprint($files),
+            'maxfiles' => 2, 'basepath' => '/']);
         browser::apply('test', ['itemid' => $scope['draftid']], -1, -1);
         $draft = get_file_storage()->get_area_files(
             \context_user::instance($USER->id)->id,
@@ -106,11 +107,11 @@ final class browser_test extends \advanced_testcase {
      * Native Folder saving accepts copied drafts with ordinary source metadata.
      */
     public function test_imported_files_can_be_saved_by_the_native_folder_editor(): void {
-        global $CFG, $SESSION;
+        global $CFG;
         [$scope, $source] = $this->fixture();
         $operations = browser::review($scope, [$source], 2, '/');
-        $SESSION->repository_multipicker['test'] += ['sources' => [$source], 'approval' => $operations,
-            'maxfiles' => 2, 'basepath' => '/'];
+        scope_cache::update('test', ['sources' => [$source], 'approval' => browser::fingerprint($operations),
+            'maxfiles' => 2, 'basepath' => '/']);
         browser::apply('test', ['itemid' => $scope['draftid']], -1, -1);
 
         require_once($CFG->libdir . '/filelib.php');
@@ -135,6 +136,7 @@ final class browser_test extends \advanced_testcase {
     public function test_folder_over_capacity_is_rejected(): void {
         [$scope, $source] = $this->fixture();
         $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('limitmaxfiles', 'repository_multipicker', 1));
         browser::review($scope, [$source], 1, '/');
     }
 
@@ -142,11 +144,11 @@ final class browser_test extends \advanced_testcase {
      * A changed source invalidates the approval before any copies are written.
      */
     public function test_changed_source_invalidates_approval(): void {
-        global $SESSION, $USER;
+        global $USER;
         [$scope, $source] = $this->fixture();
         $files = browser::review($scope, [$source], 5, '/');
-        $SESSION->repository_multipicker['test'] += ['sources' => [$source], 'approval' => $files,
-            'maxfiles' => 5, 'basepath' => '/'];
+        scope_cache::update('test', ['sources' => [$source], 'approval' => browser::fingerprint($files),
+            'maxfiles' => 5, 'basepath' => '/']);
         $params = browser::source($files[0]['source'])->get_params();
         $fs = get_file_storage();
         $file = $fs->get_file(
@@ -190,14 +192,13 @@ final class browser_test extends \advanced_testcase {
      * Course teachers can browse without a site-wide repository role.
      */
     public function test_course_teacher_scope_uses_native_context_permissions(): void {
-        global $SESSION;
         [$scope, $source] = $this->fixture();
         $context = \context::instance_by_id($scope['contextid']);
         $teacher = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->enrol_user($teacher->id, $context->get_course_context()->instanceid, 'editingteacher');
         $this->setUser($teacher);
         $scope['userid'] = $teacher->id;
-        $SESSION->repository_multipicker['test'] = $scope;
+        scope_cache::set('test', $scope);
         $this->assertFalse(has_capability('repository/multipicker:view', \context_system::instance()));
         $this->assertSame($teacher->id, browser::scope('test')['userid']);
         $this->assertNotEmpty(browser::listing($scope, $source, 0)['cards']);
@@ -223,9 +224,8 @@ final class browser_test extends \advanced_testcase {
      * An initialized native draft binds an otherwise valid new browsing scope.
      */
     public function test_new_scope_can_bind_its_native_draft(): void {
-        global $SESSION;
         [$scope] = $this->fixture();
-        $SESSION->repository_multipicker['test']['draftid'] = 0;
+        scope_cache::update('test', ['draftid' => 0]);
         $this->assertSame(0, browser::scope('test')['draftid']);
         $this->assertSame($scope['draftid'], browser::scope('test', $scope['draftid'])['draftid']);
         $this->assertSame($scope['draftid'], browser::scope('test', $scope['draftid'] + 1)['draftid']);
@@ -235,7 +235,7 @@ final class browser_test extends \advanced_testcase {
      * Alias imports keep the native packed source reference and original metadata.
      */
     public function test_alias_import_uses_the_native_repository_reference(): void {
-        global $CFG, $DB, $SESSION, $USER;
+        global $CFG, $DB, $USER;
         [$scope, $source] = $this->fixture();
         require_once($CFG->dirroot . '/repository/lib.php');
         if (!$DB->record_exists('repository', ['type' => 'multipicker'])) {
@@ -243,9 +243,9 @@ final class browser_test extends \advanced_testcase {
         }
         $typeid = $DB->get_field('repository', 'id', ['type' => 'multipicker']);
         $scope['repositoryid'] = (int)$DB->get_field('repository_instances', 'id', ['typeid' => $typeid], MUST_EXIST);
-        $scope += ['approval' => browser::review($scope, [$source], 2, '/'), 'sources' => [$source],
+        $scope += ['approval' => browser::fingerprint(browser::review($scope, [$source], 2, '/')), 'sources' => [$source],
             'maxfiles' => 2, 'basepath' => '/', 'copymode' => 'reference', 'approvalnonce' => 'current'];
-        $SESSION->repository_multipicker['test'] = $scope;
+        scope_cache::set('test', $scope);
         $repository = \repository::get_repository_by_id($scope['repositoryid'], \context::instance_by_id($scope['contextid']));
         $this->assertTrue($repository->has_moodle_files());
         $this->assertFalse($repository->file_is_accessible('batch:test:expired'));

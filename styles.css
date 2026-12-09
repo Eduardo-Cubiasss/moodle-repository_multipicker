@@ -7,10 +7,15 @@
 .multipicker-native-host .fp-navbar {
     display: none;
 }
+.multipicker-native-dialogue {
+    /* Native YUI fixes the dialogue at its 558px default; let it follow the chooser so it can be recentred. */
+    /* stylelint-disable-next-line declaration-no-important */
+    height: auto !important;
+}
 .multipicker-native-host .fp-content {
-    /* Native YUI applies an inline height; retain a stable chooser viewport. */
+    /* Native YUI applies an inline height; fit the whole dialogue, including its header, in the viewport. */
     /* stylelint-disable-next-line declaration-no-important, csstree/validator */
-    height: min(72vh, 48rem) !important;
+    height: clamp(20rem, calc(100vh - 10rem), 48rem) !important;
     /* Embedded controls replace the native navbar's height allowance on newer cores. */
     /* stylelint-disable-next-line declaration-no-important */
     max-height: none !important;
@@ -42,11 +47,95 @@ body.multipicker-embedded,
 .multipicker-browser > * {
     flex-shrink: 0;
 }
+.multipicker-browser > .multipicker-stage {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 5rem;
+}
 .multipicker-browser .multipicker-results {
     flex: 1 1 auto;
-    min-height: 5rem;
+    min-height: 0;
     overflow: auto;
     padding: 0.2rem;
+}
+.multipicker-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    pointer-events: none;
+}
+.multipicker-loading[hidden] {
+    display: none;
+}
+.multipicker-searchbox {
+    position: relative;
+}
+.multipicker-searchbox .form-control {
+    padding-inline: 2rem;
+}
+.multipicker-searchbox input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+.multipicker-searchicon,
+.multipicker-searchclear {
+    position: absolute;
+    top: 50%;
+    display: inline-flex;
+    align-items: center;
+    transform: translateY(-50%);
+}
+.multipicker-searchicon {
+    inset-inline-start: 0.6rem;
+    pointer-events: none;
+}
+.multipicker-browser .multipicker-searchclear {
+    inset-inline-end: 0.2rem;
+    padding: 0.15rem 0.4rem;
+    line-height: 1;
+    color: inherit;
+}
+.multipicker-searchclear[hidden] {
+    display: none;
+}
+.multipicker-searchbox .icon {
+    margin: 0;
+}
+.multipicker-crumbs {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.multipicker-crumbs[hidden] {
+    display: none;
+}
+.multipicker-browser .multipicker-crumb {
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+    line-height: inherit;
+    vertical-align: baseline;
+}
+.multipicker-crumb[aria-current] {
+    flex-shrink: 0;
+    max-width: 100%;
+}
+.multipicker-crumb-separator {
+    flex-shrink: 0;
+    padding-inline: 0.3rem;
 }
 .multipicker-copy-options {
     display: grid;
@@ -126,9 +215,6 @@ body.multipicker-embedded,
 }
 .multipicker-browser .multipicker-inline-start-gap {
     margin-inline-start: 0.25rem;
-}
-.multipicker-browser .multipicker-inline-start-gap-lg {
-    margin-inline-start: 0.5rem;
 }
 .multipicker-browser .multipicker-push-end {
     margin-inline-start: auto;
@@ -223,6 +309,11 @@ body.multipicker-embedded,
     }
 }
 
+.multipicker-chips {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 0.25rem;
+}
 .multipicker-reviewname {
     min-width: 0;
     overflow: hidden;

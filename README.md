@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="pix/icon.svg" width="96" alt="Server files MultiPicker icon">
+<img src="pix/icon.svg" width="96" alt="Server files multipicker icon">
 
-# Server files MultiPicker for Moodle
+# Server files multipicker for Moodle
 
 *Select several Server files and folders in one import*
 
@@ -15,7 +15,7 @@
 
 </div>
 
-Server files MultiPicker (**repository_multipicker**) adds multiple selection to Moodle's Server files repository. Teachers can select several files and folders, review the resulting files and import them into the activity's normal filemanager. It works independently and needs no local companion.
+Server files multipicker (**repository_multipicker**) adds multiple selection to Moodle's Server files repository. Teachers can select several files and folders, review the resulting files and import them into the activity's normal filemanager. It works independently and needs no local companion.
 
 ## Overview
 
@@ -42,11 +42,11 @@ git clone --branch MOODLE_400_STABLE https://github.com/didactika/moodle-reposit
 php admin/cli/upgrade.php --non-interactive
 ```
 
-Enable **Server files MultiPicker** under **Site administration → Plugins → Repositories → Manage repositories**.
+Enable **Server files multipicker** under **Site administration → Plugins → Repositories → Manage repositories**.
 
 ## Usage
 
-1. Open **Add files** in the activity’s filemanager and choose **Server files MultiPicker**.
+1. Open **Add files** in the activity’s filemanager and choose **Server files multipicker**.
 2. Browse or search, and use cards, list or tree to select the files and folders you need.
 3. Choose the import method and whether to keep folders.
 4. Open **Review selection**, check the resulting files and choose **Import files**.
@@ -54,7 +54,7 @@ Enable **Server files MultiPicker** under **Site administration → Plugins → 
 
 ## Configuration
 
-The repository name comes from Moodle’s language strings and is always **Server files MultiPicker**. No custom instance name is required.
+The repository has no settings page. Its name, **Server files multipicker**, comes from Moodle’s language strings; to rename it, customise the `pluginname` string of `repository_multipicker` under **Site administration → Language → Language customisation**.
 
 The **repository/multipicker:view** capability permits use of the chooser. Editing teachers and managers have it by default. Moodle’s File Browser permissions continue to decide which source files each user can access; repository access grants no extra access to private material.
 
@@ -73,7 +73,8 @@ The chooser respects native destination limits and bounds traversal to 500 selec
 | Problem | Check |
 |---|---|
 | A source is absent | The same File Browser permissions and file-type restrictions apply as in Server files |
-| A selection exceeds a limit | Remove files or folders, or change the owning form’s allowed limits |
+| A selection exceeds a limit | The message names the limit. Remove files or folders, import in several steps, or change the owning form’s allowed limits |
+| A file is marked **Content missing** in the review | Its content is absent from the server file storage. It is skipped and the other files are imported; restore the site’s file storage to import it |
 | A destination path conflicts | Clear that source from the selection or choose another destination directory |
 | A session expired | Reopen the repository and review the current files before importing |
 | A draft imported with an older version fails when saving the Folder form | Remove that failed draft selection and import it again after updating the plugin; new imports use Moodle's native draft source format |

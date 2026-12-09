@@ -75,11 +75,13 @@ final class review_builder {
     public function build(array $sources, string $layout, array $excluded, array &$counts): array {
         $counts = [];
         $operations = [];
-        foreach (source_tree::files($sources, $excluded) as [$file, $params, $relative, $ancestors]) {
-            $operation = $this->operation($file, $params, $layout === 'preserve' ? $relative : '', count($operations));
+        $importable = 0;
+        foreach (source_tree::files($sources, $excluded, (array)$this->scope['types']) as [$file, $params, $relative, $ancestors]) {
+            $operation = $this->operation($file, $params, $layout === 'preserve' ? $relative : '', $importable);
             if ($operation === null) {
                 continue;
             }
+            $importable += empty($operation['missing']) ? 1 : 0;
             foreach ($ancestors as $ancestor) {
                 $counts[$ancestor] = ($counts[$ancestor] ?? 0) + 1;
             }
@@ -94,43 +96,57 @@ final class review_builder {
      * @param \stored_file $file Authorized source file.
      * @param array $params Native source identity.
      * @param string $relative Relative source path.
-     * @param int $count Prepared file count.
+     * @param int $count Prepared importable file count.
      * @return array|null Result.
      */
     private function operation(\stored_file $file, array $params, string $relative, int $count): ?array {
         $types = (array)$this->scope['types'];
         if (!in_array('*', $types, true) && !file_extension_in_typegroup($file->get_filename(), $types)) {
-            throw new \moodle_exception('limit', 'repository_multipicker');
+            throw new \moodle_exception('limittype', 'repository_multipicker', '', $file->get_filename());
         }
         $filepath = destination_path::make($this->basepath, $relative);
         $key = $filepath . $file->get_filename();
+        if (isset($this->paths[$key]) && $this->paths[$key] === $file->get_contenthash()) {
+            return null;
+        }
+        $operation = ['source' => base64_encode(json_encode($params)), 'filepath' => $filepath,
+            'filename' => $file->get_filename(), 'hash' => $file->get_contenthash()];
+        // A copy shares the source content hash, so missing content would only surface later as an unreadable draft file.
+        // Such files stay selectable and are reported in the review, but are never copied, limited or path-checked.
+        // External references fetch their content from the owning repository instead.
+        if (!$file->is_external_file() && !get_file_storage()->get_file_system()->is_file_readable_remotely_by_storedfile($file)) {
+            return $operation + ['missing' => true];
+        }
         if (isset($this->paths[$key])) {
-            if ($this->paths[$key] === $file->get_contenthash()) {
-                return null;
-            }
             throw new \moodle_exception('conflict', 'repository_multipicker');
         }
-        $this->check_limits($file->get_filesize(), $count);
+        $this->check_limits($file, $count);
         $this->paths[$key] = $file->get_contenthash();
-        return ['source' => base64_encode(json_encode($params)), 'filepath' => $filepath,
-            'filename' => $file->get_filename(), 'hash' => $file->get_contenthash()];
+        return $operation;
     }
 
     /**
      * Check limits.
      *
-     * @param int $size Source file bytes.
+     * @param \stored_file $file Authorized source file.
      * @param int $count Prepared file count.
      */
-    private function check_limits(int $size, int $count): void {
+    private function check_limits(\stored_file $file, int $count): void {
+        $size = $file->get_filesize();
         $this->bytes += $size;
-        if (
-            ($this->scope['maxbytes'] > 0 && $size > $this->scope['maxbytes'])
-                || ($this->scope['areamaxbytes'] > 0 && $this->bytes > $this->scope['areamaxbytes'])
-                || ($this->maxfiles >= 0 && $this->existingcount + $count + 1 > $this->maxfiles)
-                || $count >= 5000
-        ) {
-            throw new \moodle_exception('limit', 'repository_multipicker');
+        if ($this->scope['maxbytes'] > 0 && $size > $this->scope['maxbytes']) {
+            throw new \moodle_exception('limitfilesize', 'repository_multipicker', '', (object)[
+                'name' => $file->get_filename(), 'size' => display_size($size),
+                'max' => display_size($this->scope['maxbytes'])]);
+        }
+        if ($this->scope['areamaxbytes'] > 0 && $this->bytes > $this->scope['areamaxbytes']) {
+            throw new \moodle_exception('limitarea', 'repository_multipicker', '', display_size($this->scope['areamaxbytes']));
+        }
+        if ($this->maxfiles >= 0 && $this->existingcount + $count + 1 > $this->maxfiles) {
+            throw new \moodle_exception('limitmaxfiles', 'repository_multipicker', '', $this->maxfiles);
+        }
+        if ($count >= browser::MAXFILES) {
+            throw new \moodle_exception('limitfiles', 'repository_multipicker', '', browser::MAXFILES);
         }
     }
 }

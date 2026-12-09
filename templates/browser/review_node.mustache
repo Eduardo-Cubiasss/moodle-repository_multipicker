@@ -12,7 +12,10 @@
         {{#folder}}<button type="button" class="btn btn-sm btn-link px-1 multipicker-inline-end-gap" data-multipicker-reviewtoggle aria-expanded="false" aria-label="{{#str}}open, repository_multipicker{{/str}}">{{#pix}}t/collapsed, core{{/pix}}</button>{{#pix}}i/folder, core{{/pix}}{{/folder}}
         {{^folder}}{{#pix}}i/files, core{{/pix}}{{/folder}}
         <strong class="small multipicker-reviewname multipicker-inline-start-gap" title="{{name}}">{{name}}</strong>
-        <span class="badge bg-primary text-white multipicker-chip multipicker-push-end">{{#folder}}{{count}}{{/folder}}{{^folder}}{{#aliases}}{{#str}}reference, repository_multipicker{{/str}}{{/aliases}}{{^aliases}}{{#str}}copy, repository_multipicker{{/str}}{{/aliases}}{{/folder}}</span>
+        <span class="multipicker-chips multipicker-push-end">
+            {{#folder}}<span class="badge bg-primary text-white multipicker-chip">{{count}}</span>{{#missing}}<span class="badge bg-warning text-dark multipicker-chip" title="{{#str}}missingfolder, repository_multipicker, {{missing}}{{/str}}">{{#str}}missingcount, repository_multipicker, {{missing}}{{/str}}</span>{{/missing}}{{/folder}}
+            {{^folder}}{{#missing}}<span class="badge bg-warning text-dark multipicker-chip" title="{{#str}}missingcontent, repository_multipicker{{/str}}">{{#str}}missing, repository_multipicker{{/str}}</span>{{/missing}}{{^missing}}<span class="badge bg-primary text-white multipicker-chip">{{#aliases}}{{#str}}reference, repository_multipicker{{/str}}{{/aliases}}{{^aliases}}{{#str}}copy, repository_multipicker{{/str}}{{/aliases}}</span>{{/missing}}{{/folder}}
+        </span>
         <button type="button" class="btn btn-sm btn-link text-danger multipicker-inline-start-gap" data-multipicker-delete="{{source}}" title="{{#str}}remove, repository_multipicker{{/str}}" aria-label="{{#str}}remove, repository_multipicker{{/str}}">{{#pix}}t/delete, core{{/pix}}</button>
     </div>
     {{#folder}}<div class="multipicker-indent" data-multipicker-reviewchildren hidden></div>{{/folder}}

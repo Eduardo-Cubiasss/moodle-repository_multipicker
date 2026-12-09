@@ -32,6 +32,7 @@ export const createActions = (root) => {
     let query = '';
     let page = 0;
     let count = 0;
+    let importable = 0;
     let review = false;
     let busy = false;
     let pendingSearch = false;
@@ -100,16 +101,18 @@ export const createActions = (root) => {
         element(Selectors.review).disabled = !count || busy;
         element(Selectors.review).hidden = review;
         element(Selectors.import).hidden = !review;
-        element(Selectors.import).disabled = busy || !count;
+        // Files with missing content are reviewed but skipped, so they alone cannot be imported.
+        element(Selectors.import).disabled = busy || !importable;
         element(Selectors.selectionActions).hidden = review;
         element(Selectors.selectionActions).classList.toggle('d-flex', !review);
         element(Selectors.filters).hidden = review;
         element(Selectors.pagination).hidden = review;
         element(Selectors.pagination).classList.toggle('d-flex', !review);
         element(Selectors.back).hidden = !review && !parent;
-        element(Selectors.clearSearch).disabled = !query;
-        element(Selectors.remove).hidden = !review || ![...reviewChecks.values()].some(Boolean);
-        element(Selectors.remove).disabled = busy;
+        element(Selectors.location).hidden = review;
+        element(Selectors.clearSearch).hidden = !query;
+        element(Selectors.reviewActions).hidden = !review;
+        element(Selectors.remove).disabled = busy || ![...reviewChecks.values()].some(Boolean);
         root.querySelectorAll(Selectors.reviewCheck).forEach(check => {
             const path = check.closest(Selectors.reviewNode).dataset.path || '/';
             reviewPaths.set(check.value, path);
@@ -143,6 +146,35 @@ export const createActions = (root) => {
         container.querySelectorAll(':scope > .multipicker-items > .multipicker-node > .card ' +
             Selectors.check).forEach(check => parents.set(check.value, source));
     };
+    // Ancestors navigate natively; the current directory is plain text.
+    const locate = (response) => {
+        const location = element(Selectors.location);
+        const crumbs = response.crumbs || [];
+        location.textContent = crumbs.length ? '' : response.location || '';
+        location.title = response.location || '';
+        crumbs.forEach((crumb, index) => {
+            if (index) {
+                const separator = document.createElement('span');
+                separator.className = 'multipicker-crumb-separator';
+                separator.setAttribute('aria-hidden', 'true');
+                separator.textContent = ' / ';
+                location.append(separator);
+            }
+            const current = index === crumbs.length - 1;
+            const item = document.createElement(current ? 'span' : 'button');
+            item.className = 'multipicker-crumb';
+            item.textContent = crumb.name;
+            item.title = crumb.name;
+            if (current) {
+                item.setAttribute('aria-current', 'location');
+            } else {
+                item.type = 'button';
+                item.classList.add('btn', 'btn-link');
+                item.dataset.multipickerCrumb = crumb.path;
+            }
+            location.append(item);
+        });
+    };
     const list = async() => {
         const requestedQuery = query;
         const response = await request(scope, {action: 'list', path, page, query, draftid: options()?.itemid || 0});
@@ -156,8 +188,7 @@ export const createActions = (root) => {
         parent = response.parent || '';
         element(Selectors.previous).hidden = !response.previous;
         element(Selectors.next).hidden = !response.next;
-        element(Selectors.location).textContent = response.location || '';
-        element(Selectors.location).title = response.location || '';
+        locate(response);
         review = false;
     };
     const run = async(operation) => {
@@ -167,6 +198,10 @@ export const createActions = (root) => {
         busy = true;
         results.setAttribute('aria-busy', 'true');
         element(Selectors.error).hidden = true;
+        // Fast responses finish without flashing the indicator.
+        const loading = setTimeout(() => {
+            element(Selectors.loading).hidden = false;
+        }, 150);
         sync();
         try {
             await operation();
@@ -175,6 +210,8 @@ export const createActions = (root) => {
             element(Selectors.error).hidden = false;
         } finally {
             busy = false;
+            clearTimeout(loading);
+            element(Selectors.loading).hidden = true;
             results.removeAttribute('aria-busy');
             sync();
             if (pendingSearch) {
@@ -328,6 +365,7 @@ export const createActions = (root) => {
         },
         copyOptions: () => run(inspect),
         back: () => review ? run(list) : navigate(parent),
+        crumb: (source) => navigate(source),
         paginate: (offset) => run(async() => {
  page += offset; await list();
 }),
@@ -339,6 +377,7 @@ export const createActions = (root) => {
             reviewPaths.clear();
             approvedFile = response.file;
             count = response.count || 0;
+            importable = response.importable || 0;
             folderCounts = response.counts || {};
         }),
         reviewToggle: (button) => run(async() => {
@@ -374,6 +413,16 @@ export const createActions = (root) => {
             reviewChecks.set(check.value, check.checked);
             sync();
         },
+        reviewSelectAll: () => {
+            // The review root prefix matches every resulting file, including unopened branches.
+            reviewChecks.clear();
+            reviewChecks.set('folder:/', true);
+            sync();
+        },
+        reviewClear: () => {
+            reviewChecks.clear();
+            sync();
+        },
         remove: (sources = []) => run(async() => {
             const removed = sources.length ? sources : [...reviewChecks].filter(([, value]) => value).map(([key]) => key);
             const kept = sources.length ? [] : [...reviewChecks].filter(([, value]) => !value).map(([key]) => key);
@@ -382,9 +431,17 @@ export const createActions = (root) => {
             excluded.clear();
             (response.excluded || []).forEach(source => excluded.add(source));
             count = response.count || 0;
+            importable = response.importable || 0;
             folderCounts = response.counts || {};
             reviewChecks.clear();
             reviewPaths.clear();
+            if (!count) {
+                // Nothing is left to review: start a fresh selection in the directory the user was browsing.
+                selected.clear();
+                excluded.clear();
+                folderCounts = {};
+                await list();
+            }
         }),
         "import": () => run(async() => {
             const response = await request(scope, fields('approve'));

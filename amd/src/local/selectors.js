@@ -22,5 +22,7 @@ export default {
     reviewCheck: '[data-multipicker-reviewcheck]', reviewGroup: '[data-multipicker-reviewgroup]',
     reviewChildren: '[data-multipicker-reviewchildren]', reviewToggle: '[data-multipicker-reviewtoggle]',
     remove: '[data-multipicker-remove]', reviewDelete: '[data-multipicker-delete]',
-    reviewPage: '[data-multipicker-reviewpage]',
+    reviewPage: '[data-multipicker-reviewpage]', reviewActions: '[data-multipicker-review-actions]',
+    reviewSelectAll: '[data-multipicker-reviewselectall]', reviewClear: '[data-multipicker-reviewclear]',
+    loading: '[data-multipicker-loading]', crumb: '[data-multipicker-crumb]',
 };

@@ -37,7 +37,7 @@ final class preview {
      * @return array Prepared operations and directory counts.
      */
     public static function prepare(string $token, array $scope, array $options, string $mode = 'display'): array {
-        global $SESSION, $DB, $USER;
+        global $DB, $USER;
         $draft = $DB->get_records(
             'files',
             ['contextid' => \context_user::instance($USER->id)->id,
@@ -46,7 +46,7 @@ final class preview {
             'id, filepath, filename, contenthash, filesize, timemodified, author, license'
         );
         $signature = hash('sha256', json_encode([$options, $draft]));
-        $snapshot = $SESSION->repository_multipicker[$token]['preview'] ?? null;
+        $snapshot = scope_cache::get_preview($token);
         if ($mode === 'display' && $snapshot && $snapshot['signature'] === $signature && $snapshot['expires'] >= time()) {
             foreach ($options['sources'] as $source) {
                 browser::source($source);
@@ -64,7 +64,7 @@ final class preview {
             $counts
         );
         $snapshot = ['operations' => $operations, 'counts' => $counts, 'signature' => $signature, 'expires' => time() + 15];
-        $SESSION->repository_multipicker[$token]['preview'] = $snapshot;
+        scope_cache::set_preview($token, $snapshot);
         return $snapshot;
     }
 

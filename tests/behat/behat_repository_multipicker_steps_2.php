@@ -96,7 +96,8 @@ class behat_repository_multipicker_steps_2 extends behat_repository_multipicker_
         $valid = $this->getSession()->getDriver()->evaluateScript(
             '(()=>{const doc=document.querySelector(".fp-object-container").contentDocument;'
                 . 'return !doc.querySelector("[data-multipicker-import]").disabled'
-                . '&&!doc.querySelector("[data-multipicker-remove]").hidden;})()'
+                . '&&!doc.querySelector("[data-multipicker-remove]").disabled'
+                . '&&!doc.querySelector("[data-multipicker-review-actions]").hidden;})()'
         );
         if (!$valid) {
             throw new Exception('Selecting a review folder disabled import or failed to show removal.');

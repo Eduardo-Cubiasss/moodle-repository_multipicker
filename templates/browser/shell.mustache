@@ -3,19 +3,19 @@
     @copyright 2026 Didactika.org
     @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
     @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
-    Example context (json): {"scope":"example","name":"Server files MultiPicker","sesskey":"example"}
+    Example context (json): {"scope":"example","name":"Server files multipicker","sesskey":"example"}
 }}
 
-<div class="multipicker-browser p-3" data-multipicker-root data-layout="cards" data-scope="{{scope}}" data-sesskey="{{sesskey}}" data-unavailable="{{#str}}unavailable, repository_multipicker{{/str}}" data-folderselection="{{#str}}folderselection, repository_multipicker, {$a}{{/str}}" data-limit="{{#str}}limit, repository_multipicker{{/str}}">
+<div class="multipicker-browser p-3" data-multipicker-root data-layout="cards" data-scope="{{scope}}" data-sesskey="{{sesskey}}" data-unavailable="{{#str}}unavailable, repository_multipicker{{/str}}" data-folderselection="{{#str}}folderselection, repository_multipicker, {$a}{{/str}}" data-limit="{{#str}}limitroots, repository_multipicker, 500{{/str}}">
     <h2 class="h5 mb-3">{{name}}</h2>
     <div class="alert alert-danger py-2 small" data-multipicker-error role="alert" hidden></div>
     <div class="multipicker-search mb-2" data-multipicker-filters>
         <div class="mb-2">
             <label class="small mb-1" for="multipicker-query">{{#str}}search, repository_multipicker{{/str}}</label> {{{searchhelp}}}
-            <div class="input-group input-group-sm">
-                <span class="input-group-text">{{#pix}}a/search, core{{/pix}}</span>
-                <input type="search" id="multipicker-query" class="form-control" data-multipicker-query autocomplete="off">
-                <button type="button" class="btn btn-outline-secondary" data-multipicker-clearsearch title="{{#str}}clearsearch, repository_multipicker{{/str}}" aria-label="{{#str}}clearsearch, repository_multipicker{{/str}}">{{#pix}}e/cancel, core{{/pix}}</button>
+            <div class="multipicker-searchbox">
+                <span class="multipicker-searchicon text-muted">{{#pix}}a/search, core{{/pix}}</span>
+                <input type="search" id="multipicker-query" class="form-control form-control-sm" data-multipicker-query autocomplete="off">
+                <button type="button" class="btn btn-sm btn-link multipicker-searchclear" data-multipicker-clearsearch title="{{#str}}clearsearch, repository_multipicker{{/str}}" aria-label="{{#str}}clearsearch, repository_multipicker{{/str}}" hidden>{{#pix}}e/cancel, core{{/pix}}</button>
             </div>
         </div>
         <div class="multipicker-copy-options">
@@ -44,9 +44,23 @@
     </div>
     <div class="d-flex align-items-center justify-content-between mb-2">
         <button class="btn btn-sm btn-outline-secondary multipicker-back" type="button" data-multipicker-back hidden>{{#pix}}t/left, core{{/pix}} {{#str}}back, repository_multipicker{{/str}}</button>
-        <span class="small text-muted text-truncate multipicker-push-end" data-multipicker-location title=""></span>
+        <nav class="multipicker-crumbs small text-muted multipicker-push-end" data-multipicker-location aria-label="{{#str}}location, repository_multipicker{{/str}}"></nav>
     </div>
-    <div class="multipicker-results" data-multipicker-results aria-live="polite"></div>
+    <div class="mb-2" data-multipicker-review-actions hidden>
+        <p class="small text-muted mb-1">{{#str}}reviewhelp, repository_multipicker{{/str}}</p>
+        <div class="d-flex align-items-center flex-wrap">
+            <button class="btn btn-sm btn-link px-1" type="button" data-multipicker-reviewselectall>{{#str}}selectall, repository_multipicker{{/str}}</button>
+            <button class="btn btn-sm btn-link px-1" type="button" data-multipicker-reviewclear>{{#str}}clear, repository_multipicker{{/str}}</button>
+            <button class="btn btn-sm btn-outline-danger multipicker-push-end" type="button" data-multipicker-remove disabled>{{#pix}}t/delete, core{{/pix}} {{#str}}remove, repository_multipicker{{/str}}</button>
+        </div>
+    </div>
+    <div class="multipicker-stage">
+        <div class="multipicker-results" data-multipicker-results aria-live="polite"></div>
+        <div class="multipicker-loading" data-multipicker-loading role="status" hidden>
+            <div class="spinner-border text-primary" aria-hidden="true"></div>
+            <span class="small">{{#str}}loading, repository_multipicker{{/str}}</span>
+        </div>
+    </div>
     <div class="d-flex justify-content-between align-items-center my-2" data-multipicker-pagination>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-multipicker-previous hidden>{{#str}}previous, core{{/str}}</button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-multipicker-next hidden>{{#str}}next, core{{/str}}</button>
@@ -56,7 +70,6 @@
         <div class="d-flex align-items-center">
             <button class="btn btn-primary" type="button" data-multipicker-review disabled>{{#str}}review, repository_multipicker{{/str}} {{#pix}}t/right, core{{/pix}}</button>
             <button class="btn btn-primary" type="button" data-multipicker-import hidden>{{#str}}import, repository_multipicker{{/str}} {{#pix}}t/right, core{{/pix}}</button>
-            <button class="btn btn-outline-danger multipicker-inline-start-gap-lg" type="button" data-multipicker-remove hidden title="{{#str}}remove, repository_multipicker{{/str}}" aria-label="{{#str}}remove, repository_multipicker{{/str}}">{{#pix}}t/delete, core{{/pix}}</button>
         </div>
     </div>
 </div>

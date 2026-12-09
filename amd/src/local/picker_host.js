@@ -13,6 +13,11 @@ import {observe} from 'repository_multipicker/local/theme';
 const releases = new WeakMap();
 
 /**
+ * Core centres the dialogue for its fixed native height; recentre for the taller chooser and back.
+ */
+const centre = () => window.M?.core_filepicker?.active_filepicker?.mainui?.centerDialogue?.();
+
+/**
  * Release presentation when Moodle removes the embedded object or its wrapper.
  * All callbacks belong to the owning page, which survives Chrome object teardown.
  * @param {HTMLObjectElement} object Connected repository document.
@@ -25,6 +30,8 @@ export const mount = object => {
         return;
     }
     picker.classList.add('multipicker-native-host');
+    const dialogue = picker.closest('.moodle-dialogue');
+    dialogue?.classList.add('multipicker-native-dialogue');
     const repositories = picker.querySelector('.fp-repo-area');
     const active = repositories?.querySelector('.fp-repo.active');
     const reveal = () => {
@@ -32,15 +39,21 @@ export const mount = object => {
             repositories.scrollLeft = active.offsetLeft - repositories.offsetLeft;
         }
     };
-    reveal();
-    window.addEventListener('resize', reveal);
+    const resize = () => {
+        reveal();
+        centre();
+    };
+    resize();
+    window.addEventListener('resize', resize);
     const stopTheme = observe(object, surface);
     const release = () => {
         stopTheme();
         observer.disconnect();
-        window.removeEventListener('resize', reveal);
+        window.removeEventListener('resize', resize);
         picker.classList.remove('multipicker-native-host');
+        dialogue?.classList.remove('multipicker-native-dialogue');
         releases.delete(object);
+        centre();
     };
     const observer = new MutationObserver(() => {
         if (!object.isConnected) {
