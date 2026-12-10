@@ -1,0 +1,45 @@
+---
+title: Cómo funciona una importación
+summary: De una selección a archivos en el gestor de archivos, qué se comprueba en cada paso y adónde va cada archivo.
+order: 20
+---
+
+Archivos locales (selección múltiple) no copia nada mientras usted navega y selecciona. Los archivos se calculan al revisar la selección, se comprueban de nuevo al importarla y solo se conservan al guardar el formulario.
+
+## Cuatro momentos
+
+<Steps>
+1. **Elegir.** Usted selecciona archivos y carpetas. Solo se carga la carpeta que abre, y el selector cuenta los archivos que produce su selección: una carpeta cuenta cada archivo que contiene, subcarpetas incluidas, que el gestor de archivos acepte.
+2. **Revisar.** El selector calcula cada archivo resultante y su ruta de destino, omite lo que ya está en el gestor de archivos y comprueba los conflictos y los límites. La revisión se rehace cada vez que cambia una opción o deja algo fuera.
+3. **Importar.** La selección se calcula una vez más a partir de los archivos tal como están en ese momento y se compara con lo que usted revisó. Si algo cambió entretanto, la importación se rechaza y usted vuelve a revisar. Después, los archivos se escriben en el gestor de archivos en un solo paso: todos o ninguno.
+4. **Guardar.** Como con cualquier archivo que añada, los archivos se quedan en el borrador del formulario hasta que lo guarde. Cancelar el formulario los descarta.
+</Steps>
+
+## Adónde va cada archivo
+
+El destino es la carpeta que el gestor de archivos tiene abierta cuando selecciona **Agregar...**. Dentro de ella, **Mantener carpetas** decide la ruta de cada archivo:
+
+| Usted selecciona | Mantener carpetas activado | Mantener carpetas desactivado |
+|---|---|---|
+| El archivo `syllabus.pdf` | `syllabus.pdf` | `syllabus.pdf` |
+| La carpeta `Labs`, que contiene `lab1.pdf` y `Extra/lab2.pdf` | `Labs/lab1.pdf` y `Labs/Extra/lab2.pdf` | `lab1.pdf` y `lab2.pdf` |
+| Solo el archivo `Labs/Extra/lab2.pdf` | `Labs/Extra/lab2.pdf` | `lab2.pdf` |
+
+Una actividad seleccionada se convierte en una carpeta con el nombre que le da **Archivos locales**, tipo incluido: por ejemplo `Guías de laboratorio (Carpeta)`. Solo se convierten en carpetas los niveles que **Archivos locales** muestra al navegar. Por ejemplo, una actividad con una sola área de archivos no recibe una carpeta para esa área, y las categorías de cursos que **Archivos locales** se salta tampoco se convierten en carpetas.
+
+El campo de ruta de Moodle admite 255 caracteres. Cuando el nombre de una carpeta es demasiado largo para el lugar al que va, se acorta y se le añade un sufijo corto, siempre el mismo para la misma carpeta, de modo que sus archivos siguen juntos. Los nombres de archivo nunca cambian.
+
+## Archivos que se omiten o se rechazan
+
+- **El mismo archivo dos veces.** Un archivo seleccionado por sí solo y dentro de una carpeta seleccionada se importa una vez.
+- **Ya está.** Un archivo que ya está en el destino, en la misma ruta y con el mismo contenido, se omite.
+- **Un conflicto.** Un archivo distinto en la misma ruta, o dos archivos seleccionados que irían a la misma ruta, detienen la revisión con un mensaje. Deje fuera uno de ellos, active **Mantener carpetas** o elija otro destino.
+- **Falta el contenido.** Un archivo cuyo contenido ya no está en el almacenamiento de archivos del sitio se marca con **Falta el contenido** en la revisión y se deja fuera; el resto se importa.
+
+## Copias y enlaces
+
+Una **copia** es un archivo independiente: no cambia cuando cambia el original. Un **enlace** mantiene una referencia al original y sigue sus cambios. Como en **Archivos locales**, los enlaces solo se ofrecen cuando el gestor de archivos los acepta; si no, todos los archivos se copian. En ambos casos cada archivo conserva el autor, la licencia y el origen del original.
+
+## Dónde funciona el repositorio
+
+El selector se abre en el selector de archivos de un gestor de archivos, el control de un formulario que contiene varios archivos, como los archivos de una actividad **Carpeta**. En un selector de archivos que admite un solo archivo, como el del editor de texto, el repositorio funciona como **Archivos locales** y devuelve un archivo.

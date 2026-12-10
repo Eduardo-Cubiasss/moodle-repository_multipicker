@@ -1,0 +1,45 @@
+---
+title: Permissions and limits
+summary: Who can open the chooser, which files each person sees, and the limits every import respects.
+order: 21
+---
+
+Server files multipicker adds a way to select, not a way to reach more files. Two things decide what a person can do with it: whether they may open the chooser, and which files Moodle already lets them use.
+
+## Two conditions
+
+<FeatureGrid columns={2}>
+  <Feature icon="key-rounded" title="They may use the repository">The repository is **Enabled and visible**, and they hold `repository/multipicker:view` where the file manager is: the activity, the course or their own files. Editing teachers and managers hold it by default.</Feature>
+  <Feature icon="folder-shared-rounded" title="Moodle lets them read the files">They see the same files and folders as in **Server files**, through Moodle's own file permissions, and only the ones of the types the file manager accepts.</Feature>
+</FeatureGrid>
+
+Both are checked on every request of the chooser, not only when it opens. If the repository is disabled, or the person loses the capability or the access to a course, the open chooser stops working at once and the import is refused. Each file and folder is checked again when the selection is reviewed and when it is imported.
+
+## The limits of the file manager
+
+Every file manager has its own limits, set by the form it belongs to. The chooser applies them before anything is imported, counting the files that are already in the file manager, and its message names the limit:
+
+| Limit | Message |
+|---|---|
+| Maximum number of files | This control accepts at most _n_ files, counting the files already added. |
+| Maximum size of each file | _name_ (_size_) exceeds the maximum file size of this control (_maximum_). |
+| Storage space of the file manager | The selection would exceed the storage space of this control (_size_), counting the files already added. |
+| Accepted file types | _name_ is not an accepted file type for this control. |
+
+A selected folder brings every file inside it. If one of them is of a type the file manager does not accept, the review names it: select the files you need instead of the whole folder.
+
+## The limits of the repository
+
+So that one selection cannot hold up the site, the chooser also bounds each import:
+
+| Limit | Value | Message |
+|---|---|---|
+| Files and folders selected at once | 500 | You can select at most 500 files or folders at once. |
+| Files, folders and file areas checked to expand a selection | 10,000 | The selected folders contain more than 10,000 files, folders and file areas to check. |
+| Files produced by one import | 5,000 | The selection produces more than 5,000 files. Import it in several steps. |
+
+The way out is the same for the three: select less, and import in several steps. [Large selections](page:guides/large-selections) gives the details.
+
+## How long a chooser lasts
+
+Each chooser belongs to the person who opened it, the form it was opened from and the repository. It lasts one hour. After that, or if the person logs out, the chooser says that the selection is no longer available: close the file picker and open the repository again.

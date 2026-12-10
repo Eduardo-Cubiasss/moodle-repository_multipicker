@@ -1,0 +1,39 @@
+---
+title: Selecciones grandes
+summary: Cómo importar cientos o miles de archivos, los límites de una importación y qué pasa con las rutas largas.
+order: 32
+---
+
+El selector está hecho para que una selección grande no cueste más que lo que usted mira: las carpetas solo se cargan cuando las abre, y la revisión solo carga el contenido de una carpeta cuando la despliega. Lo que tiene límites es la importación en sí.
+
+## Los límites de una importación
+
+| Límite | Valor | Cuándo se alcanza |
+|---|---|---|
+| Archivos y carpetas seleccionados a la vez | 500 | Al seleccionar, o cuando **Seleccionar todos los archivos** lo superaría |
+| Archivos, carpetas y áreas de archivos que se revisan para expandir la selección | 10 000 | Al contar o revisar la selección |
+| Archivos que produce una importación | 5000 | Al contar o revisar la selección |
+
+También se aplican los límites del gestor de archivos, que a menudo son más bajos: el número de archivos que acepta, el tamaño de cada archivo y su espacio de almacenamiento. [Permisos y límites](page:concepts/permissions-and-limits) los recoge con sus mensajes.
+
+## Importar en varios pasos
+
+Cuando una selección es demasiado grande, divídala:
+
+<Steps>
+1. Seleccione parte de las carpetas, por ejemplo las de las primeras semanas, revíselas e impórtelas.
+2. Abra de nuevo el repositorio desde el mismo gestor de archivos. Los archivos que importó ya están ahí, así que seleccionarlos otra vez no cambia nada: se omiten.
+3. Seleccione la siguiente parte, revísela e impórtela, y guarde el formulario al final.
+</Steps>
+
+> [!TIP]
+> Seleccionar una carpeta cuenta como un elemento, contenga los archivos que contenga. Para no pasar de 500 elementos, seleccione las carpetas en lugar de los archivos que contienen.
+
+## Rutas largas
+
+Moodle guarda la ruta de un archivo en un campo de 255 caracteres. Con **Mantener carpetas** activado, unas carpetas de origen profundas y con nombres largos pueden superarlo. Entonces el selector:
+
+- acorta cada nombre de carpeta que no cabe y le añade un sufijo corto, siempre el mismo para la misma carpeta, de modo que sus archivos siguen juntos;
+- agrupa los niveles más profundos bajo una sola carpeta acortada cuando ya no queda sitio para ellos.
+
+Los nombres de archivo, los contenidos, los autores y las licencias nunca cambian. Si el propio destino es tan profundo que no cabe nada, la revisión indica que no hay espacio suficiente: abra una carpeta de nivel superior en el gestor de archivos o desactive **Mantener carpetas**.

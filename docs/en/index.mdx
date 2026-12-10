@@ -1,0 +1,48 @@
+---
+title: Server files multipicker
+summary: Select several Server files and folders, review the result and import it into a file manager in one go.
+order: 1
+---
+
+Server files multipicker (`repository_multipicker`) is a Moodle repository that adds multiple selection to **Server files**. From the file picker of a file manager, a teacher selects several files and whole folders, reviews the files that will result and imports them all at once, instead of picking files one at a time.
+
+<Screenshot src="asset:chooser-cards.webp" alt="The Server files multipicker chooser inside the file picker, with the files and folders of an activity shown as cards, three of them selected, and the Review 9 files button" caption="Files and folders of several activities in one selection. The button at the bottom says how many files it produces." url="/mod/folder/edit.php" />
+
+> [!NOTE]
+> The repository gives no access of its own. Each person sees the same files and folders that **Server files** shows them, with the same permissions, and every import respects the limits of the file manager it goes into.
+
+## Find your way
+
+Pick the route that matches what you want to do. Each one lists the pages to read, in order, with what each is for.
+
+<div class="d-paths">
+<Path title="I administer the site" icon="admin-panel-settings-rounded" time="10 min" goal="Install the repository, enable it and decide who may use it." pages={['getting-started/installation', 'concepts/permissions-and-limits', 'reference/capabilities', 'reference/configuration']} />
+<Path title="I add files to courses" icon="drive-folder-upload-rounded" time="10 min" goal="Select files and folders, review them and import them into an activity." pages={['getting-started/quick-start', 'guides/select-files', 'guides/review-and-import', 'guides/troubleshooting']} />
+<Path title="I build on it or review it" icon="code-rounded" time="30 min" goal="Understand how an import is checked and made, then work on the code or call its web services." pages={['concepts/how-an-import-works', 'concepts/permissions-and-limits', 'guides/development', 'reference/webservices', 'reference/privacy']} />
+</div>
+
+## How this documentation is organised
+
+<FeatureGrid>
+  <Feature icon="rocket-launch-rounded" title="Getting started" href="page:getting-started/installation">Install and enable the repository, then import your first files.</Feature>
+  <Feature icon="lightbulb-rounded" title="Concepts" href="page:concepts/how-an-import-works">How a selection becomes files in the file manager, and which permissions and limits apply.</Feature>
+  <Feature icon="task-alt-rounded" title="Guides" href="page:guides/select-files">One task per page, with the screens you will see.</Feature>
+  <Feature icon="menu-book-rounded" title="Reference" href="page:reference/capabilities">The capability, the configuration, the web-service functions and privacy.</Feature>
+</FeatureGrid>
+
+## Why it exists
+
+**Server files** lets a teacher reuse a file that is already on the site, for example one from another course, but only one file at a time: to bring twenty files, the teacher goes through the file picker twenty times. Server files multipicker keeps the same files and the same permissions and adds what was missing: select many files and folders, check them before importing and bring them in one step.
+
+## What it does
+
+<FeatureGrid>
+  <Feature icon="library-add-check-rounded" title="Files and folders together">Select files and whole folders, with their subfolders, in one selection that is kept across pages and searches.</Feature>
+  <Feature icon="account-tree-rounded" title="Three views">Cards, list and an expandable tree that loads each folder only when you open it, all sharing the same selection.</Feature>
+  <Feature icon="search-rounded" title="Search">Search the available files without losing what you have selected, and clear the search on its own.</Feature>
+  <Feature icon="fact-check-rounded" title="Review before importing">See the resulting files and paths, leave out the ones you do not want, and know which files will be skipped and why.</Feature>
+  <Feature icon="folder-copy-rounded" title="Folders kept or not">Keep the source folders under the current destination, or place every file directly in it.</Feature>
+  <Feature icon="content-copy-rounded" title="Copies or aliases">Copy each file, or create an alias when the file manager accepts them. The author and the licence of each source file are kept.</Feature>
+</FeatureGrid>
+
+Besides, files already in the destination with the same content are skipped, conflicting paths are reported before the import, and the plugin includes its strings in English, Spanish, French, Portuguese and Italian.

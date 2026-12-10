@@ -1,0 +1,45 @@
+---
+title: How an import works
+summary: From a selection to files in the file manager, what is checked at each step, and where each file goes.
+order: 20
+---
+
+Server files multipicker does not copy anything while you browse and select. The files are worked out when you review the selection, checked again when you import it, and kept only when you save the form.
+
+## Four moments
+
+<Steps>
+1. **Choose.** You select files and folders. Only the folder you open is loaded, and the chooser counts the files your selection produces: a folder counts every file inside it, subfolders included, that the file manager accepts.
+2. **Review.** The chooser works out every resulting file and its destination path, skips what is already in the file manager, and checks the conflicts and the limits. The review is made again each time you change an option or leave something out.
+3. **Import.** The selection is worked out once more from the files as they are now, and compared with what you reviewed. If anything changed in between, the import is refused and you review again. The files are then written into the file manager in one step: all of them or none.
+4. **Save.** As with any file you add, the files stay in the draft of the form until you save it. Cancelling the form discards them.
+</Steps>
+
+## Where each file goes
+
+The destination is the folder the file manager has open when you select **Add...**. Under it, **Keep folders** decides the path of each file:
+
+| You select | Keep folders on | Keep folders off |
+|---|---|---|
+| The file `syllabus.pdf` | `syllabus.pdf` | `syllabus.pdf` |
+| The folder `Labs`, which holds `lab1.pdf` and `Extra/lab2.pdf` | `Labs/lab1.pdf` and `Labs/Extra/lab2.pdf` | `lab1.pdf` and `lab2.pdf` |
+| Only the file `Labs/Extra/lab2.pdf` | `Labs/Extra/lab2.pdf` | `lab2.pdf` |
+
+A selected activity becomes a folder with the name **Server files** gives it, type included: for example `Lab guides (Folder)`. Only the levels that **Server files** shows while you browse become folders. For example, an activity with a single file area does not get a folder for that area, and the course categories that **Server files** skips do not become folders either.
+
+The path field of Moodle holds 255 characters. When a folder name is too long for the place it goes, it is shortened and given a short suffix that is always the same for the same folder, so its files stay together. File names are never changed.
+
+## Files that are skipped or refused
+
+- **The same file twice.** A file selected on its own and inside a selected folder is imported once.
+- **Already there.** A file that is already in the destination, at the same path and with the same content, is skipped.
+- **A conflict.** A different file at the same path, or two selected files that would land on the same path, stops the review with a message. Leave one of them out, turn on **Keep folders** or choose another destination.
+- **Content missing.** A file whose content is no longer in the file storage of the site is marked **Content missing** in the review and left out; the other files are imported.
+
+## Copies and aliases
+
+A **copy** is an independent file: it does not change when the original changes. An **alias** keeps a reference to the original and follows its changes. As in **Server files**, aliases are offered only when the file manager accepts them; otherwise every file is copied. In both cases each file keeps the author, the licence and the source of the original.
+
+## Where the repository works
+
+The chooser opens in the file picker of a file manager, the control of a form that holds several files, such as the files of a **Folder** activity. In a file picker that takes a single file, such as the one of the text editor, the repository works as **Server files** does and returns one file.

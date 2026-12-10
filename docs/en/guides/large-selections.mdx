@@ -1,0 +1,39 @@
+---
+title: Large selections
+summary: How to import hundreds or thousands of files, the bounds of one import and what happens to long paths.
+order: 32
+---
+
+The chooser is built so that a large selection costs no more than what you look at: folders are loaded only when you open them, and the review loads the content of a folder only when you expand it. What is bounded is the import itself.
+
+## The bounds of one import
+
+| Bound | Value | When it is reached |
+|---|---|---|
+| Files and folders selected at once | 500 | When you select, or when **Select all files** would go beyond it |
+| Files, folders and file areas checked to expand the selection | 10,000 | When the selection is counted or reviewed |
+| Files produced by one import | 5,000 | When the selection is counted or reviewed |
+
+The limits of the file manager apply as well, and they are often lower: the number of files it accepts, the size of each file and its storage space. [Permissions and limits](page:concepts/permissions-and-limits) lists them with their messages.
+
+## Import in several steps
+
+When a selection is too large, split it:
+
+<Steps>
+1. Select part of the folders, for example the ones of the first weeks, review and import them.
+2. Open the repository again from the same file manager. The files you imported are already there, so selecting them again changes nothing: they are skipped.
+3. Select the next part, review and import it, and save the form at the end.
+</Steps>
+
+> [!TIP]
+> Selecting a folder counts as one item, however many files it holds. To stay under 500 items, select the folders rather than the files inside them.
+
+## Long paths
+
+Moodle keeps the path of a file in a field of 255 characters. With **Keep folders** on, deep source folders with long names can go beyond it. The chooser then:
+
+- shortens each folder name that does not fit and adds a short suffix, always the same for the same folder, so that its files stay together;
+- groups the deepest levels under one shortened folder when there is no room left for them.
+
+File names, contents, authors and licences are never changed. If the destination itself is too deep for anything to fit, the review says that there is not enough space: open a folder higher up in the file manager, or turn off **Keep folders**.

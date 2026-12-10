@@ -1,0 +1,48 @@
+---
+title: Archivos locales (selección múltiple)
+summary: Seleccione varios archivos y carpetas de Archivos locales, revise el resultado e impórtelo a un gestor de archivos de una sola vez.
+order: 1
+---
+
+Archivos locales (selección múltiple) (`repository_multipicker`) es un repositorio de Moodle que añade la selección múltiple a **Archivos locales**. Desde el selector de archivos de un gestor de archivos, un profesor selecciona varios archivos y carpetas enteras, revisa los archivos que resultarán y los importa todos a la vez, en lugar de elegirlos uno por uno.
+
+<Screenshot src="asset:chooser-cards.webp" alt="El selector de Archivos locales (selección múltiple) dentro del selector de archivos, con los archivos y carpetas de una actividad en tarjetas, tres de ellos seleccionados, y el botón para revisar 9 archivos" caption="Archivos y carpetas de varias actividades en una sola selección. El botón de abajo dice cuántos archivos produce." url="/mod/folder/edit.php" />
+
+> [!NOTE]
+> El repositorio no da acceso por sí mismo. Cada persona ve los mismos archivos y carpetas que le muestra **Archivos locales**, con los mismos permisos, y cada importación respeta los límites del gestor de archivos al que va.
+
+## Encuentre su camino
+
+Elija la ruta que corresponde a lo que quiere hacer. Cada una lista las páginas que debe leer, en orden, con la utilidad de cada una.
+
+<div class="d-paths">
+<Path title="Administro el sitio" icon="admin-panel-settings-rounded" time="10 min" goal="Instale el repositorio, actívelo y decida quién puede usarlo." pages={['getting-started/installation', 'concepts/permissions-and-limits', 'reference/capabilities', 'reference/configuration']} />
+<Path title="Añado archivos a los cursos" icon="drive-folder-upload-rounded" time="10 min" goal="Seleccione archivos y carpetas, revíselos e impórtelos a una actividad." pages={['getting-started/quick-start', 'guides/select-files', 'guides/review-and-import', 'guides/troubleshooting']} />
+<Path title="Lo amplío o lo reviso" icon="code-rounded" time="30 min" goal="Entienda cómo se comprueba y se hace una importación, y luego trabaje en el código o llame a sus servicios web." pages={['concepts/how-an-import-works', 'concepts/permissions-and-limits', 'guides/development', 'reference/webservices', 'reference/privacy']} />
+</div>
+
+## Cómo está organizada esta documentación
+
+<FeatureGrid>
+  <Feature icon="rocket-launch-rounded" title="Primeros pasos" href="page:getting-started/installation">Instale y active el repositorio, y luego importe sus primeros archivos.</Feature>
+  <Feature icon="lightbulb-rounded" title="Conceptos" href="page:concepts/how-an-import-works">Cómo una selección se convierte en archivos del gestor de archivos, y qué permisos y límites se aplican.</Feature>
+  <Feature icon="task-alt-rounded" title="Guías" href="page:guides/select-files">Una tarea por página, con las pantallas que verá.</Feature>
+  <Feature icon="menu-book-rounded" title="Referencia" href="page:reference/capabilities">La capacidad, la configuración, las funciones del servicio web y la privacidad.</Feature>
+</FeatureGrid>
+
+## Por qué existe
+
+**Archivos locales** permite a un profesor reutilizar un archivo que ya está en el sitio, por ejemplo uno de otro curso, pero solo un archivo cada vez: para traer veinte archivos, el profesor pasa veinte veces por el selector de archivos. Archivos locales (selección múltiple) conserva los mismos archivos y los mismos permisos, y añade lo que faltaba: seleccionar muchos archivos y carpetas, comprobarlos antes de importar y traerlos en un solo paso.
+
+## Qué hace
+
+<FeatureGrid>
+  <Feature icon="library-add-check-rounded" title="Archivos y carpetas juntos">Seleccione archivos y carpetas enteras, con sus subcarpetas, en una sola selección que se conserva entre páginas y búsquedas.</Feature>
+  <Feature icon="account-tree-rounded" title="Tres vistas">Tarjetas, lista y un árbol desplegable que carga cada carpeta solo cuando usted la abre, todas con la misma selección.</Feature>
+  <Feature icon="search-rounded" title="Búsqueda">Busque entre los archivos disponibles sin perder lo que ha seleccionado, y borre la búsqueda por separado.</Feature>
+  <Feature icon="fact-check-rounded" title="Revisión antes de importar">Vea los archivos y las rutas que resultarán, deje fuera los que no quiera y sepa qué archivos se omitirán y por qué.</Feature>
+  <Feature icon="folder-copy-rounded" title="Con carpetas o sin ellas">Mantenga las carpetas de origen dentro del destino actual, o coloque todos los archivos directamente en él.</Feature>
+  <Feature icon="content-copy-rounded" title="Copias o enlaces">Copie cada archivo, o cree un enlace cuando el gestor de archivos los acepte. Se conservan el autor y la licencia de cada archivo de origen.</Feature>
+</FeatureGrid>
+
+Además, los archivos que ya están en el destino con el mismo contenido se omiten, las rutas en conflicto se indican antes de importar, y el plugin incluye sus textos en inglés, español, francés, portugués e italiano.

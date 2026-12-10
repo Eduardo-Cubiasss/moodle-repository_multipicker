@@ -1,0 +1,45 @@
+---
+title: Permisos y límites
+summary: Quién puede abrir el selector, qué archivos ve cada persona y los límites que respeta cada importación.
+order: 21
+---
+
+Archivos locales (selección múltiple) añade una forma de seleccionar, no una forma de llegar a más archivos. Dos cosas deciden lo que una persona puede hacer con él: si puede abrir el selector y qué archivos le deja usar Moodle.
+
+## Dos condiciones
+
+<FeatureGrid columns={2}>
+  <Feature icon="key-rounded" title="Puede usar el repositorio">El repositorio está **Activado y visible**, y la persona tiene `repository/multipicker:view` donde está el gestor de archivos: la actividad, el curso o sus propios archivos. Los profesores con permiso de edición y los gestores la tienen por defecto.</Feature>
+  <Feature icon="folder-shared-rounded" title="Moodle le deja leer los archivos">Ve los mismos archivos y carpetas que en **Archivos locales**, mediante los permisos de archivos de Moodle, y solo los de los tipos que acepta el gestor de archivos.</Feature>
+</FeatureGrid>
+
+Las dos se comprueban en cada petición del selector, no solo al abrirlo. Si el repositorio se desactiva, o la persona pierde la capacidad o el acceso a un curso, el selector abierto deja de funcionar en el acto y la importación se rechaza. Cada archivo y carpeta se comprueba de nuevo al revisar la selección y al importarla.
+
+## Los límites del gestor de archivos
+
+Cada gestor de archivos tiene sus propios límites, fijados por el formulario al que pertenece. El selector los aplica antes de importar nada, contando los archivos que ya están en el gestor de archivos, y su mensaje nombra el límite:
+
+| Límite | Mensaje |
+|---|---|
+| Número máximo de archivos | Este campo admite como máximo _n_ archivos, contando los archivos ya añadidos. |
+| Tamaño máximo de cada archivo | _nombre_ (_tamaño_) supera el tamaño máximo de archivo de este campo (_máximo_). |
+| Espacio de almacenamiento del gestor de archivos | La selección superaría el espacio de almacenamiento de este campo (_tamaño_), contando los archivos ya añadidos. |
+| Tipos de archivo aceptados | _nombre_ no es un tipo de archivo aceptado por este campo. |
+
+Una carpeta seleccionada trae todos los archivos que contiene. Si uno de ellos es de un tipo que el gestor de archivos no acepta, la revisión lo nombra: seleccione los archivos que necesita en lugar de la carpeta entera.
+
+## Los límites del repositorio
+
+Para que una selección no pueda bloquear el sitio, el selector también acota cada importación:
+
+| Límite | Valor | Mensaje |
+|---|---|---|
+| Archivos y carpetas seleccionados a la vez | 500 | Puede seleccionar como máximo 500 archivos o carpetas a la vez. |
+| Archivos, carpetas y áreas de archivos que se revisan para expandir una selección | 10 000 | Las carpetas seleccionadas contienen más de 10 000 archivos, carpetas y áreas de archivos por revisar. |
+| Archivos que produce una importación | 5000 | La selección produce más de 5000 archivos. Impórtela en varios pasos. |
+
+La salida es la misma en los tres casos: seleccione menos e importe en varios pasos. [Selecciones grandes](page:guides/large-selections) da los detalles.
+
+## Cuánto dura un selector
+
+Cada selector pertenece a la persona que lo abrió, al formulario desde el que se abrió y al repositorio. Dura una hora. Pasado ese tiempo, o si la persona cierra sesión, el selector indica que la selección ya no está disponible: cierre el selector de archivos y abra de nuevo el repositorio.
