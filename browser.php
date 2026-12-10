@@ -45,6 +45,11 @@ $PAGE->set_title(get_string('pluginname', 'repository_multipicker'));
 // The chooser is a part of the file picker, not a page of the activity: the header of the activity, with its completion
 // and its dates, would take the top of the dialogue and push the chooser out of it.
 $PAGE->activityheader->disable();
+// For the same reason, no linear navigation of the course: from Moodle 5.3 its sticky footer, with Previous and Next, would
+// cover the foot of the chooser. Earlier versions have neither the footer nor the method.
+if (method_exists($PAGE, 'set_show_navigation_footer')) {
+    $PAGE->set_show_navigation_footer(false);
+}
 
 $PAGE->requires->js_call_amd('repository_multipicker/browser', 'init', [$token]);
 echo $OUTPUT->header();
