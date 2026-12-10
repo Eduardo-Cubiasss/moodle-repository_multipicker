@@ -19,8 +19,9 @@ Server files multipicker is a repository plugin. `lib.php` holds `repository_mul
 | `classes/local/selection.php`, `preview.php` | The three modes of a selection (inspect, review and approve) and the short-lived snapshot of a review |
 | `classes/local/input.php`, `scope_cache.php` | The strict formats of what the browser sends, and the session cache |
 | `classes/output/review.php` | One level of the review |
+| `classes/hook_listener.php` | Maps the AMD name `repository_multipicker/browser` to the ESM module `Picker` |
 | `templates/browser/` | The shell of the chooser, its results, the review and the skeletons |
-| `db/` | The capability, the session cache and the web-service functions |
+| `db/` | The capability, the session cache, the web-service functions and the hook callback |
 
 ## Scripts
 
@@ -30,7 +31,9 @@ In this line the chooser is written in TypeScript, as ES modules in `js/esm/src`
 - `services/api.ts` calls the web services through `@moodle/lms/core/ajax` and renders the Mustache templates in the browser, and `services/native.ts` reads the options of the owning file manager;
 - `lib/selectors.ts` and `types.ts` hold the shared selectors and types.
 
-Three small AMD modules remain in `amd/src`. `browser.js` loads `Picker` through the ESM bridge of Moodle (`core/esm!`). `local/picker_host.js` and `local/theme.js` run in the page of the form, where the file picker of Moodle loads them, and carry its size, theme and colour mode into the chooser.
+`browser.php` starts the chooser with `js_call_amd('repository_multipicker/browser', 'init', …)`. No AMD module has that name: the callback of the hook `before_requirejs_config` maps it to `Picker`, which RequireJS loads through the ESM bridge of Moodle (`core/esm!`).
+
+Two small AMD modules remain in `amd/src`. `local/picker_host.js` and `local/theme.js` run in the page of the form, where the file picker of Moodle loads them, and carry its size, theme and colour mode into the chooser.
 
 From the root of Moodle, check the types and rebuild both, as CI does:
 
