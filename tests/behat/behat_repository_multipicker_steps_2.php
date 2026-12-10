@@ -96,7 +96,8 @@ class behat_repository_multipicker_steps_2 extends behat_repository_multipicker_
         $valid = $this->getSession()->getDriver()->evaluateScript(
             '(()=>{const doc=document.querySelector(".fp-object-container").contentDocument;'
                 . 'return !doc.querySelector("[data-multipicker-import]").disabled'
-                . '&&!doc.querySelector("[data-multipicker-remove]").hidden;})()'
+                . '&&!doc.querySelector("[data-multipicker-remove]").disabled'
+                . '&&!doc.querySelector("[data-multipicker-review-actions]").hidden;})()'
         );
         if (!$valid) {
             throw new Exception('Selecting a review folder disabled import or failed to show removal.');
@@ -212,10 +213,12 @@ class behat_repository_multipicker_steps_2 extends behat_repository_multipicker_
             $valid = $driver->evaluateScript(
                 '(()=>{const doc=document.querySelector(".fp-object-container").contentDocument,'
                     . 'name=[...doc.querySelectorAll(".multipicker-name")].find(node=>node.textContent.length>200),'
-                    . 'location=doc.querySelector("[data-multipicker-location]");'
+                    . 'location=doc.querySelector("[data-multipicker-location]"),'
+                    . 'current=location.querySelector(".breadcrumb-item.active[aria-current]");'
                     . 'return name.getBoundingClientRect().height<=parseFloat(getComputedStyle(name).lineHeight)*2+1'
-                    . '&&name.title===name.textContent&&location.textContent.includes(" / ")'
-                    . '&&location.title===location.textContent;})()'
+                    . '&&name.title===name.textContent&&location.title.includes(" / ")'
+                    . '&&location.querySelectorAll(".breadcrumb-item").length>1'
+                    . '&&!!current&&current.getBoundingClientRect().width>0;})()'
             );
             if (!$valid) {
                 $detail = $driver->evaluateScript(
@@ -223,7 +226,7 @@ class behat_repository_multipicker_steps_2 extends behat_repository_multipicker_
                         . 'name=[...doc.querySelectorAll(".multipicker-name")].find(node=>node.textContent.length>200),'
                         . 'location=doc.querySelector("[data-multipicker-location]"),css=getComputedStyle(name);'
                         . 'return JSON.stringify({height:name.getBoundingClientRect().height,line:css.lineHeight,'
-                        . 'max:css.maxHeight,title:name.title===name.textContent,location:location.textContent,'
+                        . 'max:css.maxHeight,title:name.title===name.textContent,location:location.innerText,'
                         . 'locationtitle:location.title});})()'
                 );
                 throw new Exception('Long filename or source location is incorrect in ' . $view . ' view: ' . $detail);

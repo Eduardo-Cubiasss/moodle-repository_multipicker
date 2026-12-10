@@ -1,0 +1,53 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// Moodle 4.0 to 4.5 load Bootstrap 4, which has none of these utilities of Bootstrap 5 that the chooser uses. They are given
+// here, to the chooser only, with the values of Bootstrap 5, so the same markup looks the same on every release; on a release
+// with Bootstrap 5 they are the ones it already has.
+// @copyright 2026 Didactika.org
+// @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+/* stylelint-disable declaration-no-important */
+.multipicker-browser {
+    & .gap-1 {
+        gap: 0.25rem !important;
+    }
+
+    & .gap-2 {
+        gap: 0.5rem !important;
+    }
+
+    & .gap-3 {
+        gap: 1rem !important;
+    }
+
+    & .fw-semibold {
+        font-weight: 600 !important;
+    }
+
+    & .fw-bold {
+        font-weight: 700 !important;
+    }
+
+    & .ms-auto {
+        margin-left: auto !important;
+    }
+
+    & .me-auto {
+        margin-right: auto !important;
+    }
+
+    & .visually-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+}
+/* stylelint-enable declaration-no-important */

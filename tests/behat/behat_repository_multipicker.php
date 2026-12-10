@@ -77,7 +77,7 @@ class behat_repository_multipicker extends behat_repository_multipicker_base {
             $normal = $height;
             $driver->executeScript(
                 '[...document.querySelectorAll(".fp-repo-name")].find(node=>node.textContent.trim()==='
-                    . json_encode('Server files MultiPicker') . ').closest("a").click();'
+                    . json_encode('Server files multipicker') . ').closest("a").click();'
             );
             if (
                 !$this->getSession()->wait(
@@ -145,13 +145,13 @@ class behat_repository_multipicker extends behat_repository_multipicker_base {
         if (
             !$this->getSession()->wait(
                 10000,
-                '[...document.querySelectorAll(".fp-repo-name")].some(node=>node.textContent.trim()==="Server files MultiPicker")'
+                '[...document.querySelectorAll(".fp-repo-name")].some(node=>node.textContent.trim()==="Server files multipicker")'
             )
         ) {
             throw new Exception('The native repository entry is unavailable.');
         }
         $this->getSession()->getDriver()->executeScript(
-            '[...document.querySelectorAll(".fp-repo-name")].find(node=>node.textContent.trim()==="Server files MultiPicker")'
+            '[...document.querySelectorAll(".fp-repo-name")].find(node=>node.textContent.trim()==="Server files multipicker")'
                 . '.closest("a").click();'
         );
         if (
@@ -163,9 +163,9 @@ class behat_repository_multipicker extends behat_repository_multipicker_base {
             $this->getSession()->getDriver()->executeScript(
                 'window.standaloneFailure="";const frame=document.querySelector(".fp-object-container"),'
                     . 'doc=frame.contentDocument,root=doc.querySelector("[data-multipicker-root]");'
-                    . 'fetch(doc.defaultView.location.href,{method:"POST",body:new URLSearchParams({ajax:1,action:"list",'
-                    . 'sesskey:root.dataset.sesskey,scope:root.dataset.scope})})'
-                    . '.then(response=>response.text()).then(text=>window.standaloneFailure=text);'
+                    . 'doc.defaultView.require(["core/ajax"],Ajax=>Ajax.call([{methodname:"repository_multipicker_get_listing",'
+                    . 'args:{scope:root.dataset.scope}}])[0].then(response=>{window.standaloneFailure=JSON.stringify(response);'
+                    . 'return response;}).catch(error=>{window.standaloneFailure=error.message||String(error);}));'
             );
             $this->getSession()->wait(3000, 'window.standaloneFailure!==""');
             $detail = $this->getSession()->getDriver()->evaluateScript(
@@ -309,8 +309,9 @@ class behat_repository_multipicker extends behat_repository_multipicker_base {
                     . '(doc.querySelector("[data-multipicker-root]").dataset.layout==="tree"||button.getBoundingClientRect().right>'
                     . 'button.closest("[data-multipicker-card]").getBoundingClientRect().right-20))'
                     . '&&[...doc.querySelectorAll("[data-multipicker-folder-count]")].every(badge=>'
-                    . 'badge.textContent.trim()==="1 selected")'
-                    . '&&doc.querySelector("[data-multipicker-back]").classList.contains("btn-outline-secondary")'
+                    . '!badge.hidden&&badge.querySelector("[data-multipicker-folder-total]").textContent==="1")'
+                    . '&&!doc.querySelector("[data-multipicker-back]")'
+                    . '&&doc.querySelectorAll("[data-multipicker-location] .breadcrumb-item").length>0'
                     . '&&doc.querySelector("[data-multipicker-layout].active").dataset.multipickerLayout==='
                     . json_encode($view) . ';})()'
             );

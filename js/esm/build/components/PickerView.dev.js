@@ -8,9 +8,41 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import Selectors from "../lib/selectors";
+const PAGE_SIZE = 30;
+const text = /* @__PURE__ */ __name((root, key, value) => root.dataset[key].replace("{$a}", String(value)), "text");
+const paged = /* @__PURE__ */ __name((root, query, layout = root.dataset.layout) => layout !== "tree" && !query, "paged");
+const pageCount = /* @__PURE__ */ __name((total) => Math.max(1, Math.ceil(total / PAGE_SIZE)), "pageCount");
+const range = /* @__PURE__ */ __name((root, key, page, total) => root.dataset[key].replace("{from}", String(page * PAGE_SIZE + 1)).replace("{to}", String(Math.min(total, (page + 1) * PAGE_SIZE))).replace("{total}", String(total)), "range");
 const renderPicker = /* @__PURE__ */ __name((root, state) => {
-  const { selected, excluded, parents, folderCounts, reviewChecks, reviewPaths, count, review, busy, parent, query } = state;
+  const {
+    selected,
+    excluded,
+    parents,
+    folderCounts,
+    reviewChecks,
+    reviewPaths,
+    count,
+    importable,
+    review,
+    busy,
+    listing,
+    query,
+    page,
+    total
+  } = state;
   const element = /* @__PURE__ */ __name((selector) => root.querySelector(selector), "element");
+  const label = /* @__PURE__ */ __name((kind, value) => {
+    if (value === 1) {
+      return root.dataset[kind + "one"];
+    }
+    return value ? text(root, kind + "many", value) : root.dataset[kind + "none"];
+  }, "label");
+  const write = /* @__PURE__ */ __name((selector, value) => {
+    const target = element(selector);
+    if (target.textContent !== value) {
+      target.textContent = value;
+    }
+  }, "write");
   const isSelected = /* @__PURE__ */ __name((source) => {
     for (let depth = 0; source && depth < 100; depth++) {
       if (excluded.has(source)) {
@@ -28,7 +60,8 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
       return reviewChecks.get(check.value);
     }
     const path = check.closest(Selectors.reviewNode).dataset.path || "/";
-    let checked = false, length = -1;
+    let checked = false;
+    let length = -1;
     reviewChecks.forEach((value, key) => {
       if (key.startsWith("folder:") && path.startsWith(key.slice(7)) && key.length > length) {
         checked = value;
@@ -37,11 +70,20 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
     });
     return checked;
   }, "reviewedState");
+  const drawPager = /* @__PURE__ */ __name(() => {
+    const pager = element(Selectors.pagination);
+    pager.hidden = review || listing || !paged(root, query) || pageCount(total) < 2;
+    if (pager.hidden) {
+      return;
+    }
+    write(Selectors.range, range(root, "range", page, total));
+    element(Selectors.previous).disabled = busy || page === 0;
+    element(Selectors.next).disabled = busy || page >= pageCount(total) - 1;
+  }, "drawPager");
   root.querySelectorAll(Selectors.check).forEach((check) => {
     check.checked = isSelected(check.value);
     check.indeterminate = false;
     check.disabled = busy;
-    check.closest(Selectors.card).classList.toggle("border-primary", check.checked);
   });
   [...root.querySelectorAll(Selectors.node)].reverse().forEach((node) => {
     const children = node.querySelector(Selectors.children);
@@ -56,22 +98,45 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
     if (children.dataset.complete === "true") {
       check.checked = all;
     }
-    check.closest(Selectors.card).classList.toggle("border-primary", check.checked || check.indeterminate);
   });
-  element(Selectors.count).textContent = String(count);
+  root.querySelectorAll(Selectors.check).forEach((check) => {
+    const card = check.closest(Selectors.card);
+    if (check.indeterminate) {
+      card.dataset.selected = "mixed";
+    } else if (check.checked) {
+      card.dataset.selected = "true";
+    } else {
+      delete card.dataset.selected;
+    }
+  });
+  root.dataset.step = review ? "review" : "choose";
+  write(Selectors.title, root.dataset[review ? "reviewtitle" : "choosetitle"]);
+  write(Selectors.count, String(count));
+  element(Selectors.selectionBar).classList.toggle("table-toolbar-selection", count > 0);
+  element(Selectors.clear).classList.toggle("invisible", !selected.size && !excluded.size);
+  write(Selectors.review, label("review", count));
   element(Selectors.review).disabled = !count || busy;
   element(Selectors.review).hidden = review;
+  write(Selectors.import, label("import", importable));
   element(Selectors.import).hidden = !review;
-  element(Selectors.import).disabled = busy || !count;
+  element(Selectors.import).disabled = busy || !importable;
+  element(Selectors.reviewBack).hidden = !review;
+  element(Selectors.reviewBack).disabled = busy;
   element(Selectors.selectionActions).hidden = review;
-  element(Selectors.selectionActions).classList.toggle("d-flex", !review);
   element(Selectors.filters).hidden = review;
-  element(Selectors.pagination).hidden = review;
-  element(Selectors.pagination).classList.toggle("d-flex", !review);
-  element(Selectors.back).hidden = !review && !parent;
-  element(Selectors.clearSearch).disabled = !query;
-  element(Selectors.remove).hidden = !review || ![...reviewChecks.values()].some(Boolean);
-  element(Selectors.remove).disabled = busy;
+  element(Selectors.locationBar).hidden = review;
+  drawPager();
+  root.querySelectorAll(Selectors.more).forEach((more) => {
+    more.disabled = busy;
+  });
+  element(Selectors.selectall).disabled = busy;
+  element(Selectors.clear).disabled = busy;
+  element(Selectors.clearSearch).hidden = !query;
+  element(Selectors.reviewActions).hidden = !review;
+  element(Selectors.remove).disabled = busy || ![...reviewChecks.values()].some(Boolean);
+  root.querySelectorAll(Selectors.copyMode + "," + Selectors.preserve).forEach((control) => {
+    control.disabled = busy;
+  });
   root.querySelectorAll(Selectors.reviewCheck).forEach((check) => {
     const path = check.closest(Selectors.reviewNode).dataset.path || "/";
     reviewPaths.set(check.value, path);
@@ -85,12 +150,21 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
       });
     }
   });
-  root.querySelectorAll("[data-multipicker-folder-count]").forEach((badge) => {
-    const total = folderCounts[badge.dataset.multipickerFolderCount] || 0;
-    badge.textContent = root.dataset.folderselection.replace("{$a}", String(total));
+  root.querySelectorAll(Selectors.folderCount).forEach((badge) => {
+    const files = folderCounts[badge.dataset.multipickerFolderCount] || 0;
+    const description = text(root, "folderselection", files);
+    badge.querySelector(Selectors.folderTotal).textContent = String(files);
+    badge.querySelector(Selectors.folderLabel).textContent = description;
+    badge.title = description;
+    badge.hidden = !files;
   });
 }, "renderPicker");
 export {
-  renderPicker
+  PAGE_SIZE,
+  pageCount,
+  paged,
+  range,
+  renderPicker,
+  text
 };
 //# sourceMappingURL=PickerView.dev.js.map

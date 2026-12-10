@@ -63,7 +63,9 @@ final class review implements \renderable, \templatable {
      */
     public static function level(array $operations, bool $aliases, string $path = '/', int $page = 0): array {
         $nodes = [];
+        $missing = 0;
         foreach ($operations as $operation) {
+            $missing += empty($operation['missing']) ? 0 : 1;
             if (strpos($operation['filepath'], $path) !== 0) {
                 continue;
             }
@@ -72,16 +74,35 @@ final class review implements \renderable, \templatable {
                 $name = explode('/', $remaining)[0];
                 $key = 'folder:' . $path . $name . '/';
                 $nodes[$key] = $nodes[$key] ?? ['name' => $name, 'folder' => true, 'source' => $key,
-                    'path' => $path . $name . '/', 'count' => 0];
+                    'path' => $path . $name . '/', 'count' => 0, 'missing' => 0, 'aliases' => $aliases];
                 $nodes[$key]['count']++;
+                $nodes[$key]['missing'] += empty($operation['missing']) ? 0 : 1;
             } else {
                 $nodes[$operation['source']] = ['name' => $operation['filename'], 'folder' => false,
-                    'source' => $operation['source'], 'path' => $path, 'aliases' => $aliases];
+                    'source' => $operation['source'], 'path' => $path, 'count' => 0, 'aliases' => $aliases,
+                    'missing' => empty($operation['missing']) ? 0 : 1];
             }
         }
         uasort($nodes, static fn($a, $b) => ($b['folder'] <=> $a['folder']) ?: strnatcasecmp($a['name'], $b['name']));
         $page = max(0, $page);
         return ['nodes' => array_slice(array_values($nodes), $page * 30, 30), 'count' => count($operations),
-            'next' => count($nodes) > ($page + 1) * 30, 'nextpage' => $page + 1, 'path' => $path];
+            'next' => count($nodes) > ($page + 1) * 30, 'nextpage' => $page + 1, 'path' => $path,
+            'summary' => self::summary($missing, count($operations), $path, $page)];
+    }
+
+    /**
+     * Summarise skipped files once, above the first page of the review root.
+     *
+     * @param int $missing Resulting files whose stored content is missing.
+     * @param int $total Resulting files.
+     * @param string $path Reviewed destination folder.
+     * @param int $page Zero-based page.
+     * @return string Warning, or an empty string.
+     */
+    private static function summary(int $missing, int $total, string $path, int $page): string {
+        if (!$missing || $path !== '/' || $page !== 0) {
+            return '';
+        }
+        return get_string('missingsummary', 'repository_multipicker', (object)['missing' => $missing, 'total' => $total]);
     }
 }

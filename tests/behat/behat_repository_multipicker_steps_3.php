@@ -32,24 +32,28 @@ require_once(__DIR__ . '/repository_multipicker_context.php');
  */
 class behat_repository_multipicker_steps_3 extends behat_repository_multipicker_base {
     /**
-     * Select the alias mode offered by the actual native control.
+     * Choose the alias option of the review, as the file picker of Moodle offers it, and wait for the review it remakes.
      * @When /^I choose standalone file aliases$/
      */
     public function choose_aliases(): void {
         $this->getSession()->getDriver()->executeScript(
             'const doc=document.querySelector(".fp-object-container").contentDocument,'
-                . 'select=doc.querySelector("[data-multipicker-copymode]");'
-                . 'if(select.querySelector("[data-multipicker-reference]").hidden){throw new Error("Aliases unavailable");}'
-                . 'select.value="reference";select.dispatchEvent(new doc.defaultView.Event("change",{bubbles:true}));'
+                . 'radio=doc.querySelector("[data-multipicker-copymode][value=reference]");'
+                . 'if(!radio||radio.disabled||radio.closest("[hidden]")){throw new Error("Aliases unavailable");}'
+                . 'radio.click();'
         );
         if (
             !$this->getSession()->wait(
                 10000,
-                '!document.querySelector(".fp-object-container").contentDocument'
-                . '.querySelector("[data-multipicker-review]").disabled'
+                '(()=>{const doc=document.querySelector(".fp-object-container").contentDocument;'
+                . 'return !doc.querySelector("[data-multipicker-import]").disabled'
+                . '&&!doc.querySelector("[aria-busy=true]")'
+                . '&&doc.querySelector("[data-multipicker-error]").hidden'
+                . '&&[...doc.querySelectorAll("[data-multipicker-reviewnode] .badge")]'
+                . '.some(badge=>badge.textContent.trim()==="Alias");})()'
             )
         ) {
-            throw new Exception('Alias selection did not finish validating native limits.');
+            throw new Exception('The review was not made again with aliases.');
         }
     }
 

@@ -10,6 +10,9 @@
 import type {createActions} from '../engine/actions';
 import Selectors from '../lib/selectors';
 
+/** A search waits for the typing to pause this long, as the search pattern of the design system does. */
+const SEARCH_DELAY = 300;
+
 /**
  * Register listeners for one embedded chooser.
  * @param {HTMLElement} root Chooser root.
@@ -22,49 +25,99 @@ export const register = (root: HTMLElement, actions: ReturnType<typeof createAct
         if (target instanceof HTMLInputElement && target.matches(Selectors.query)) {
             clearTimeout(timer);
             const value = target.value;
-            timer = setTimeout(() => actions.search(value), 250);
+            timer = setTimeout(() => actions.search(value), SEARCH_DELAY);
         }
     });
+    // The options are applied as they change; nothing is submitted.
+    root.addEventListener('submit', event => event.preventDefault());
     root.addEventListener('change', event => {
         const target = event.target;
-        if (!(target instanceof Element)) { return; }
+        if (!(target instanceof Element)) {
+            return;
+        }
         const check = target.closest<HTMLInputElement>(Selectors.check);
-        if (check) { actions.toggle(check); }
+        if (check) {
+            actions.toggle(check);
+        }
         const reviewed = target.closest<HTMLInputElement>(Selectors.reviewCheck);
-        if (reviewed) { actions.reviewCheck(reviewed); }
-        if (target.matches(Selectors.copyMode + ',' + Selectors.preserve)) { actions.copyOptions(); }
+        if (reviewed) {
+            actions.reviewCheck(reviewed);
+        }
+        if (target.matches(Selectors.copyMode + ',' + Selectors.preserve)) {
+            actions.options();
+        }
+    });
+    // The arrows move between the views of the segmented control; Enter and Space choose one.
+    root.addEventListener('keydown', event => {
+        const current = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(Selectors.layout) : null;
+        if (!current || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+            return;
+        }
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>(Selectors.layout)];
+        const index = buttons.indexOf(current);
+        const step = ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1;
+        let next = (index + step + buttons.length) % buttons.length;
+        if (event.key === 'Home') {
+            next = 0;
+        } else if (event.key === 'End') {
+            next = buttons.length - 1;
+        }
+        event.preventDefault();
+        buttons[next].focus();
+    });
+    // What a click does, by the control it reaches. The first control that matches acts, so a button inside a row wins over
+    // the row around it.
+    const clicks: Array<[string, (control: HTMLElement) => unknown]> = [
+        [Selectors.reviewDelete, control => actions.remove([control.dataset.multipickerDelete!])],
+        [Selectors.reviewPage, control => actions.reviewPage(control)],
+        [Selectors.reviewToggle, control => actions.reviewToggle(control as HTMLButtonElement)],
+        [Selectors.open, control => actions.open(control as HTMLButtonElement)],
+        [Selectors.treePage, control => actions.treePage(control as HTMLButtonElement)],
+        [Selectors.layout, control => actions.layout(control.dataset.multipickerLayout!)],
+        [Selectors.crumb, control => actions.crumb(control.dataset.multipickerCrumb!)],
+        [Selectors.retry, () => actions.retry()],
+        [Selectors.reviewSelectAll, () => actions.reviewSelectAll()],
+        [Selectors.reviewClear, () => actions.reviewClear()],
+        [Selectors.reviewBack, () => actions.reviewBack()],
+        [Selectors.clear, () => actions.clear()],
+        [Selectors.clearSearch, () => {
+            clearTimeout(timer);
+            actions.clearSearch();
+        }],
+        [Selectors.selectall, () => actions.selectAll()],
+        [Selectors.more, control => actions.more(control as HTMLButtonElement)],
+        [Selectors.previous, () => actions.paginate(-1)],
+        [Selectors.next, () => actions.paginate(1)],
+        [Selectors.review, () => actions.review()],
+        [Selectors.import, () => actions.import()],
+        [Selectors.remove, () => actions.remove()],
+    ];
+    root.addEventListener('click', event => {
+        const target = event.target;
+        if (!(target instanceof Element)) {
+            return;
+        }
+        const action = clicks.find(([selector]) => target.closest(selector));
+        if (action) {
+            action[1](target.closest<HTMLElement>(action[0])!);
+        }
     });
     root.addEventListener('click', event => {
         const target = event.target;
-        if (!(target instanceof Element)) { return; }
-        const open = target.closest<HTMLButtonElement>(Selectors.open);
-        const layout = target.closest<HTMLButtonElement>(Selectors.layout);
-        const more = target.closest<HTMLButtonElement>(Selectors.treePage);
-        const reviewToggle = target.closest<HTMLButtonElement>(Selectors.reviewToggle);
-        const reviewDelete = target.closest<HTMLElement>(Selectors.reviewDelete);
-        const reviewPage = target.closest<HTMLElement>(Selectors.reviewPage);
-        if (reviewDelete) {
-            actions.remove([reviewDelete.dataset.multipickerDelete!]);
-        } else if (reviewPage) {
-            actions.reviewPage(reviewPage);
-        } else if (reviewToggle) { actions.reviewToggle(reviewToggle); }
-        else if (open) { actions.open(open); }
-        else if (more) { actions.treePage(more); }
-        else if (layout) { actions.layout(layout.dataset.multipickerLayout!); }
-        else if (target.closest(Selectors.back)) { actions.back(); }
-        else if (target.closest(Selectors.clear)) { actions.clear(); }
-        else if (target.closest(Selectors.clearSearch)) { clearTimeout(timer); actions.clearSearch(); }
-        else if (target.closest(Selectors.selectall)) { actions.selectAll(); }
-        else if (target.closest(Selectors.previous)) { actions.paginate(-1); }
-        else if (target.closest(Selectors.next)) { actions.paginate(1); }
-        else if (target.closest(Selectors.review)) { actions.review(); }
-        else if (target.closest(Selectors.import)) { actions.import(); }
-        else if (target.closest(Selectors.remove)) { actions.remove(); }
-        else if (!target.closest('input, label, button, a')) {
+        if (!(target instanceof Element)) {
+            return;
+        }
+        if (!target.closest('input, label, button, a')) {
             const check = target.closest(Selectors.card)?.querySelector<HTMLInputElement>(Selectors.check);
-            if (check && !check.disabled) { check.checked = !check.checked; actions.toggle(check); }
+            if (check && !check.disabled) {
+                check.checked = !check.checked;
+                actions.toggle(check);
+            }
             const reviewed = target.closest(Selectors.reviewRow)?.querySelector<HTMLInputElement>(Selectors.reviewCheck);
-            if (reviewed) { reviewed.checked = !reviewed.checked; actions.reviewCheck(reviewed); }
+            if (reviewed) {
+                reviewed.checked = !reviewed.checked;
+                actions.reviewCheck(reviewed);
+            }
         }
     });
 };

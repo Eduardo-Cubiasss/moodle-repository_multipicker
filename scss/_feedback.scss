@@ -1,0 +1,328 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// What the chooser says back: the bar of the selection, badges, icon tiles, the empty states, the skeletons of what is loading
+// and the error that takes the place of content that did not load.
+// @copyright 2026 Didactika.org
+// @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+/* stylelint-disable declaration-no-important */
+.multipicker-browser {
+    // The bar of a selection: a quiet row while nothing is chosen; with a choice, the tint of the primary colour, the count and
+    // the way to clear it.
+    & [data-region="selection"] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.75rem;
+        min-height: calc(var(--dd-h-sm) + 0.5rem);
+        padding: 0.25rem 0.5rem;
+        border-radius: var(--dd-radius);
+        font-size: 0.875rem;
+        transition: background-color var(--dd-ease), color var(--dd-ease);
+
+        &.table-toolbar-selection {
+            background-color: var(--dd-primary-soft);
+            color: var(--dd-primary-ink);
+            font-weight: 600;
+        }
+
+        // Its actions are buttons: a line and the surface of the page, so they stand out on the tint of the bar, and the tint
+        // of their colour under the pointer.
+        & .btn.btn-outline-secondary {
+            background-color: var(--dd-surface);
+        }
+    }
+
+    & [data-multipicker-selectionstatus] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // A spinner of the system: a thin line in the colour of the text, small beside what it is doing.
+    & .spinner-border {
+        flex: none;
+        border-width: 0.125em;
+    }
+
+    // Alerts: the colours of the theme, the radius of the system.
+    & .alert {
+        margin: 0;
+        border-radius: var(--dd-radius-lg);
+    }
+
+    // Badges: the role is named by text-bg-*; a soft badge is the tint of its role with a darker text. Bootstrap 5 paints
+    // text-bg-* with !important, so the tint has to say it as well.
+    & .badge.badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.35em 0.7em;
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.2;
+        vertical-align: middle;
+
+        &.rounded-pill {
+            padding: 0.35em 0.8em;
+            border-radius: 999px !important;
+        }
+
+        & > .icon {
+            width: 1em;
+            height: 1em;
+            margin: 0;
+            color: inherit !important;
+            font-size: 0.85em;
+        }
+    }
+
+    & .badge.badge-soft {
+        background-color: var(--dd-c-soft-2) !important;
+        color: var(--dd-c-ink) !important;
+    }
+
+    // How many files of a folder are chosen: a counter on the corner of its icon, as the design system puts a count on what it
+    // counts. The ring of the surface keeps it apart from the icon.
+    & .multipicker-kind {
+        position: relative;
+    }
+
+    & .badge.badge.multipicker-folder-count {
+        position: absolute;
+        top: -0.375rem;
+        right: -0.5rem;
+        z-index: 1;
+        justify-content: center;
+        min-width: 1.125rem;
+        padding: 0.1875rem 0.3125rem;
+        border: 2px solid var(--dd-surface);
+        font-size: 0.6875rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // An icon tile: a rounded square that holds an icon in the colour of its role.
+    & .icon-box.icon-box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        box-sizing: border-box;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        border-radius: 0.75rem;
+        background-color: var(--dd-c-soft-2);
+        color: var(--dd-c-ink) !important;
+        font-size: 1.0625rem;
+        line-height: 1;
+
+        &.p-1 {
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.9375rem;
+        }
+
+        &.p-3 {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 1rem;
+            font-size: 1.375rem;
+        }
+
+        & > .icon {
+            width: 1em;
+            height: 1em;
+            margin: 0;
+            color: inherit;
+            font-size: inherit;
+            line-height: 1;
+            text-align: center;
+        }
+    }
+
+    // The empty states: an icon tile, a title that says what is missing, one line that says what to do and the action that
+    // does it, in the middle of the content they stand for.
+    & [data-region="empty"] {
+        display: grid;
+        place-content: center;
+        min-height: 100%;
+        padding: 2.5rem 1.5rem;
+
+        & p {
+            max-width: 28rem;
+            margin: 0;
+        }
+    }
+
+    // A failure to load sits where the content was, says what happened and offers to try again.
+    & [data-multipicker-failure] {
+        padding: 0.25rem;
+
+        & .alert {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem 1rem;
+        }
+
+        & [data-multipicker-failure-message] {
+            flex: 1 1 16rem;
+            min-width: 0;
+        }
+    }
+
+    // While content that is on show reloads (a search, another page, other options) it dims; a skeleton never does.
+    & .multipicker-results[aria-busy="true"] {
+        pointer-events: none;
+
+        & > :not([aria-hidden="true"]) {
+            opacity: 0.6;
+            transition: opacity var(--dd-ease);
+        }
+    }
+
+    // Skeletons: bars in the shape of what is coming, drawn the same on Bootstrap 4, which has no placeholders.
+    & .multipicker-skeleton {
+        pointer-events: none;
+    }
+
+    & .multipicker-skeleton .multipicker-node > .card {
+        cursor: default;
+
+        &:hover {
+            border-color: var(--dd-hairline);
+            background-color: var(--dd-surface);
+            box-shadow: none;
+        }
+    }
+
+    & .multipicker-skeleton .placeholder {
+        display: block;
+        flex: none;
+        min-height: 0;
+        height: 0.875rem;
+        border-radius: 0.375rem;
+        background: linear-gradient(90deg, var(--dd-hairline) 0%, var(--dd-surface-3) 50%, var(--dd-hairline) 100%);
+        background-size: 200% 100%;
+        opacity: 1;
+        cursor: default;
+        animation: multipicker-shimmer 1.4s linear infinite;
+
+        &.multipicker-skeleton-box {
+            width: 1.125rem;
+            height: 1.125rem;
+            margin-top: 0.1875rem;
+            border-radius: 0.3rem;
+        }
+
+        &.multipicker-skeleton-tile {
+            width: 1.75rem;
+            height: 1.75rem;
+            margin-top: -0.1875rem;
+            border-radius: 0.5rem;
+        }
+
+        &.multipicker-skeleton-line {
+            width: 70%;
+            margin-block: 0.2rem;
+        }
+
+        &.multipicker-skeleton-meta {
+            width: 40%;
+            height: 0.625rem;
+            margin-block: 0.4375rem;
+        }
+    }
+
+    &[data-layout="tree"] .multipicker-skeleton .placeholder.multipicker-skeleton-meta {
+        display: none;
+    }
+
+    & .multipicker-skeleton [data-multipicker-reviewrow] .placeholder.multipicker-skeleton-box,
+    & .multipicker-skeleton [data-multipicker-reviewrow] .placeholder.multipicker-skeleton-tile {
+        margin-top: 0;
+    }
+
+    & .multipicker-skeleton [data-multipicker-reviewrow] .placeholder.multipicker-skeleton-line {
+        width: 45%;
+    }
+}
+/* stylelint-enable declaration-no-important */
+
+@keyframes multipicker-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: -100% 0;
+    }
+}
+
+// Under reduced motion nothing slides, shimmers or turns: the states change at once.
+@media (prefers-reduced-motion: reduce) {
+    .multipicker-browser,
+    .multipicker-browser * {
+        transition: none !important; /* stylelint-disable-line declaration-no-important */
+    }
+
+    .multipicker-browser .multipicker-skeleton .placeholder {
+        animation: none;
+    }
+}
+
+// On a phone the cards take one column and the list and tree rows put the details under the name.
+@media (max-width: 575.98px) {
+    .multipicker-browser {
+        padding: 0.75rem;
+
+        & .multipicker-items {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        &[data-layout] .multipicker-card-content {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        &[data-layout] .multipicker-meta {
+            justify-content: flex-start;
+            text-align: start;
+        }
+
+        & [data-region="import-options"] {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        & [data-region="toolbar"] [role="search"] {
+            flex-basis: 100%;
+            max-width: none;
+        }
+
+        & [data-region="selection"] {
+            column-gap: 0.5rem;
+        }
+
+        // A review row keeps the name on its first line, beside the button that leaves it out, and what it becomes under it.
+        & [data-multipicker-reviewrow] {
+            flex-wrap: wrap;
+        }
+
+        & .multipicker-reviewname {
+            flex: 1 1 0;
+        }
+
+        & [data-multipicker-reviewrow] > .multipicker-chips {
+            flex-basis: 100%;
+            order: 1;
+            justify-content: flex-start;
+            padding-left: 1.625rem;
+        }
+    }
+}

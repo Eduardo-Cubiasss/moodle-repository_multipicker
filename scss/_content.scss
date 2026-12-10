@@ -1,0 +1,399 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// The files and folders of Server files in three views of the same nodes (cards, list and tree) and the tree of the review.
+// Rest, pointer, chosen, partly chosen and keyboard focus look different in every view: the pointer adds a line and a shadow,
+// a choice is a tint and the checkbox, part of a choice is a dashed line and the dash of the checkbox. The state is read from
+// data-selected, which actions.js sets on each card.
+// @copyright 2026 Didactika.org
+// @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+.multipicker-browser {
+    & .multipicker-items {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        align-items: start;
+    }
+
+    & .multipicker-node {
+        min-width: 0;
+    }
+
+    // A card: a hairline at rest; under the pointer a stronger line and a small shadow, without moving.
+    & .multipicker-node > .card {
+        border: 1px solid var(--dd-hairline);
+        border-radius: var(--dd-radius);
+        background-color: var(--dd-surface);
+        box-shadow: none;
+        color: var(--dd-ink);
+        cursor: pointer;
+        transition: background-color var(--dd-ease), border-color var(--dd-ease), box-shadow var(--dd-ease);
+
+        & > .card-body {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.625rem;
+            padding: 0.625rem 0.75rem;
+        }
+
+        &:hover {
+            border-color: var(--dd-line);
+            box-shadow: var(--dd-shadow-sm);
+        }
+
+        &[data-selected="true"] {
+            border-color: var(--dd-primary);
+            background-color: var(--dd-primary-soft);
+        }
+
+        &[data-selected="mixed"] {
+            border-style: dashed;
+            border-color: var(--dd-primary);
+        }
+
+        // One ring for the keyboard, around the card whose checkbox has the focus.
+        &:has(> .card-body > .form-check-input:focus-visible) {
+            box-shadow: 0 0 0 3px var(--dd-ring);
+        }
+
+        & > .card-body > .form-check-input:focus-visible {
+            box-shadow: none;
+        }
+    }
+
+    // What the node is, as a small tile: the folder or the file icon, named for screen readers by the icon itself.
+    & .multipicker-kind {
+        margin-top: -0.1875rem;
+    }
+
+    & .multipicker-card-content {
+        display: grid;
+        flex: 1 1 auto;
+        gap: 0.25rem;
+        min-width: 0;
+    }
+
+    // The name, and the type of an activity right after its last line. The name gives way to the type, which is never cut.
+    & .multipicker-title {
+        display: flex;
+        align-items: last baseline;
+        column-gap: 0.375rem;
+        min-width: 0;
+    }
+
+    // A name takes two lines at most; a longer one is cut and the whole name is its title.
+    & .multipicker-name {
+        display: -webkit-box;
+        min-width: 0;
+        overflow: hidden;
+        max-height: 2.8em;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    // The type of an activity is quieter than its name, so it reads as what the folder is and not as a part of its name: in
+    // italics and in grey.
+    & .multipicker-type {
+        flex: none;
+        color: var(--dd-muted);
+        font-size: 0.875em;
+        font-style: italic;
+        font-weight: 400;
+        white-space: nowrap;
+    }
+
+    // The cards keep the room of a name of two lines, so a row of cards lines up; a shorter name keeps to the top of it.
+    &[data-layout="cards"] .multipicker-card-content {
+        grid-template-rows: minmax(2.8em, auto) auto;
+    }
+
+    &[data-layout="cards"] .multipicker-title {
+        align-self: start;
+    }
+
+    // Author, licence and size of a file.
+    & .multipicker-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.125rem 0.75rem;
+        min-height: 1.5rem;
+        color: var(--dd-muted);
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+    & .multipicker-open {
+        margin-top: -0.0625rem;
+    }
+
+    // The button of a folder opens it in the cards and the list, and expands it in the tree.
+    & .multipicker-open-tree {
+        display: none;
+    }
+
+    & .multipicker-children {
+        display: none;
+    }
+
+    // The list: the nodes as the rows of a list group, inside one frame; a choice is the tint and a line at its start.
+    &[data-layout="list"] .multipicker-items {
+        display: block;
+        overflow: hidden;
+        border: 1px solid var(--dd-hairline);
+        border-radius: var(--dd-radius-lg);
+    }
+
+    &[data-layout="list"] .multipicker-node > .card {
+        border: 0;
+        border-bottom: 1px solid var(--dd-hairline);
+        border-radius: 0;
+
+        &:hover {
+            background-color: var(--dd-surface-2);
+            box-shadow: none;
+        }
+
+        &[data-selected="true"] {
+            background-color: var(--dd-primary-soft);
+            box-shadow: inset 3px 0 0 var(--dd-primary);
+        }
+
+        &[data-selected="mixed"] {
+            box-shadow: inset 3px 0 0 var(--dd-primary-soft-2);
+        }
+
+        &:has(> .card-body > .form-check-input:focus-visible) {
+            box-shadow: inset 0 0 0 2px var(--dd-primary);
+        }
+    }
+
+    &[data-layout="list"] .multipicker-node:last-child > .card {
+        border-bottom: 0;
+    }
+
+    // A row keeps the checkbox, the icon and the name on one line, even when the details of a file take two lines.
+    &[data-layout="list"] .multipicker-node > .card > .card-body {
+        align-items: center;
+    }
+
+    &[data-layout="list"] .multipicker-kind,
+    &[data-layout="list"] .form-check-input,
+    &[data-layout="list"] .multipicker-open {
+        margin-top: 0;
+    }
+
+    &[data-layout="list"] .multipicker-card-content {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: center;
+        column-gap: 1rem;
+    }
+
+    &[data-layout="list"] .multipicker-meta {
+        justify-content: flex-end;
+        text-align: end;
+    }
+
+    // A folder has no details, so in the rows of the list and the tree its name takes the whole width.
+    &:is([data-layout="list"], [data-layout="tree"]) [data-kind="folder"] > .card .multipicker-card-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &:is([data-layout="list"], [data-layout="tree"]) [data-kind="folder"] > .card .multipicker-meta {
+        display: none;
+    }
+
+    // The tree: rows without a frame; the children of an open folder hang from a guide line under its chevron, which turns.
+    &[data-layout="tree"] .multipicker-items {
+        display: block;
+    }
+
+    // Chosen rows next to each other stay apart, so each reads as its own choice.
+    &[data-layout="tree"] .multipicker-node + .multipicker-node {
+        margin-top: 2px;
+    }
+
+    &[data-layout="tree"] .multipicker-node > .card {
+        border-color: transparent;
+        border-radius: var(--dd-radius-sm);
+
+        & > .card-body {
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+        }
+
+        &:hover {
+            background-color: var(--dd-surface-2);
+            box-shadow: none;
+        }
+
+        &[data-selected="true"] {
+            border-color: transparent;
+            background-color: var(--dd-primary-soft);
+        }
+
+        &[data-selected="mixed"] {
+            border-color: var(--dd-primary-soft-2);
+        }
+
+        &:has(> .card-body > .form-check-input:focus-visible) {
+            box-shadow: inset 0 0 0 2px var(--dd-primary);
+        }
+    }
+
+    &[data-layout="tree"] .multipicker-card-content {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: center;
+        column-gap: 1rem;
+    }
+
+    &[data-layout="tree"] .multipicker-meta {
+        justify-content: flex-end;
+        min-height: 0;
+        text-align: end;
+    }
+
+    &[data-layout="tree"] .multipicker-kind,
+    &[data-layout="tree"] .form-check-input,
+    &[data-layout="tree"] .multipicker-open {
+        margin-top: 0;
+    }
+
+    &[data-layout="tree"] .multipicker-open {
+        order: -1;
+    }
+
+    // A file has no chevron; it keeps the room of one, so its checkbox lines up with the ones of the folders beside it.
+    &[data-layout="tree"] [data-kind="file"] > .card > .card-body {
+        padding-left: calc(0.5rem + var(--dd-h-sm) + 0.625rem);
+    }
+
+    &[data-layout="tree"] .multipicker-open-navigation {
+        display: none;
+    }
+
+    &[data-layout="tree"] .multipicker-open-tree {
+        display: inline-flex;
+        transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    &[data-layout="tree"] .multipicker-open[aria-expanded="true"] .multipicker-open-tree {
+        transform: rotate(90deg);
+    }
+
+    &[data-layout="tree"] .multipicker-children {
+        display: block;
+        margin-left: calc(0.5rem + var(--dd-h-sm) / 2);
+        padding-left: 0.5rem;
+        border-left: 1px solid var(--dd-hairline);
+    }
+
+    // The more button of a long folder in the tree.
+    & .multipicker-children > [data-multipicker-treepage] {
+        margin: 0.25rem 0 0.25rem 0.5rem;
+    }
+
+    // The review: the resulting files and folders as rows, each with its checkbox to leave it out, what it will become and a
+    // button that leaves it out at once.
+    & .multipicker-reviewtree,
+    & .multipicker-reviewskeleton {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    & .multipicker-results > :is(.multipicker-reviewtree, .multipicker-reviewskeleton) {
+        overflow: hidden;
+        border: 1px solid var(--dd-hairline);
+        border-radius: var(--dd-radius-lg);
+
+        // Every row draws the line above it, so the frame never doubles a line at its top or its bottom.
+        & > li:first-child > [data-multipicker-reviewrow] {
+            border-top: 0;
+        }
+    }
+
+    & [data-multipicker-reviewrow] {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: calc(var(--dd-h-sm) + 0.75rem);
+        padding: 0.375rem 0.75rem;
+        border-top: 1px solid var(--dd-hairline);
+        cursor: pointer;
+        transition: background-color var(--dd-ease), box-shadow var(--dd-ease);
+
+        & > .form-check-input {
+            margin-top: 0;
+        }
+
+        &:hover {
+            background-color: var(--dd-surface-2);
+        }
+
+        // A row marked to be left out takes the tint of a choice.
+        &:has(> .form-check-input:checked),
+        &:has(> .form-check-input:indeterminate) {
+            background-color: var(--dd-primary-soft);
+        }
+
+        &:has(> .form-check-input:focus-visible) {
+            box-shadow: inset 0 0 0 2px var(--dd-primary);
+        }
+
+        & > .form-check-input:focus-visible {
+            box-shadow: none;
+        }
+    }
+
+    & .multipicker-reviewtree .multipicker-reviewtree [data-multipicker-reviewrow] {
+        padding-left: 0.5rem;
+    }
+
+    // A file has no chevron; it keeps the room of one beside the folders.
+    & [data-kind="file"] > [data-multipicker-reviewrow] > .multipicker-kind {
+        margin-left: calc(var(--dd-h-sm) + 0.5rem);
+    }
+
+    & .multipicker-reviewtree .multipicker-kind {
+        margin-top: 0;
+    }
+
+    & .multipicker-reviewname {
+        min-width: 0;
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & .multipicker-chips {
+        display: inline-flex;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.25rem;
+    }
+
+    & [data-multipicker-reviewtoggle] .icon {
+        transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    & [data-multipicker-reviewtoggle][aria-expanded="true"] .icon {
+        transform: rotate(90deg);
+    }
+
+    & [data-multipicker-reviewchildren] {
+        margin-left: calc(0.75rem + var(--dd-h-sm) / 2);
+        padding-left: 0.25rem;
+        border-left: 1px solid var(--dd-hairline);
+    }
+
+    & [data-multipicker-reviewpage] {
+        margin: 0.25rem 0.5rem;
+    }
+}

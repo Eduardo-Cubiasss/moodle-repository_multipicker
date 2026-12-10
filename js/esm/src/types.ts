@@ -1,5 +1,5 @@
 /**
- * Typed native picker and browser response contracts.
+ * Typed native picker and chooser web service contracts.
  * @copyright 2026 Didactika.org
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -9,5 +9,25 @@ export type NativeWindow = Window & {require(modules: string[], loaded: (adapter
     active_filepicker: {options: {env: string; itemid?: number; maxfiles?: number; savepath?: string; return_types?: number}};
     select_file(file: NativeFile): void;
 }}};
-export interface Response {html?: string; error?: string; parent?: string; previous?: boolean; next?: boolean;
-    location?: string; file?: NativeFile; count?: number; counts?: Record<string, number>; sources?: string[]; excluded?: string[]}
+
+/** One folder of the way up from the open one. */
+export interface Crumb {name: string; path: string}
+
+/** One source of a listing, as get_listing returns it. */
+export interface Card {source: string; name: string; type: string; folder: boolean; size: string; author: string; license: string}
+
+/** One reviewed destination level, as get_review_level and prepare_selection return it. */
+export interface ReviewLevel {
+    nodes: Array<{name: string; folder: boolean; source: string; path: string; count: number; missing: number; aliases: boolean}>;
+    count: number; next: boolean; nextpage: number; path: string; summary: string;
+}
+
+/** What a request gives back to the chooser, with the markup it displays already rendered. */
+export interface Response {
+    html?: string; parent?: string; previous?: boolean; next?: boolean; total?: number; location?: string; crumbs?: Crumb[];
+    cards?: Card[]; file?: NativeFile; count?: number; importable?: number; counts?: Record<string, number>;
+    sources?: string[] | null; excluded?: string[];
+}
+
+/** An error of a web service, which keeps its code: an unavailable scope is drawn as a state, not as an error. */
+export type ServiceError = Error & {errorcode?: string};

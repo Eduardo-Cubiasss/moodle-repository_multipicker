@@ -1,222 +1,1444 @@
-/* Core versions use different decimal styles; keep leading zeros across maintenance lines. */
+/* Generated from styles.scss. Edit the SCSS component sources and rebuild. */
+/* Moodle 4.0 and later cores disagree on decimal formatting; use the current leading-zero style. */
 /* stylelint-disable number-leading-zero */
-/* @copyright 2026 Didactika.org
- * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
- * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
-.multipicker-native-host .fp-navbar {
-    display: none;
+
+/* stylelint-disable max-line-length */
+
+.multipicker-browser {
+    --dd-primary: var(--bs-primary, var(--primary, #0f6cbf));
+    --dd-secondary: var(--bs-secondary, var(--secondary, #6a737b));
+    --dd-success: var(--bs-success, var(--success, #357a32));
+    --dd-info: var(--bs-info, var(--info, #008196));
+    --dd-warning: var(--bs-warning, var(--warning, #f0ad4e));
+    --dd-danger: var(--bs-danger, var(--danger, #ca3120));
+    --dd-ink: var(--bs-body-color, #1d2125);
+    --dd-surface: var(--bs-body-bg, #fff);
+    --dd-muted: var(--bs-secondary-color, color-mix(in srgb, var(--dd-ink) 68%, var(--dd-surface)));
+    --dd-hairline: var(--bs-border-color, color-mix(in srgb, var(--dd-ink) 14%, var(--dd-surface)));
+    --dd-line: color-mix(in srgb, var(--dd-ink) 42%, var(--dd-surface));
+    --dd-line-hover: color-mix(in srgb, var(--dd-ink) 62%, var(--dd-surface));
+    --dd-surface-2: color-mix(in srgb, var(--dd-ink) 4%, var(--dd-surface));
+    --dd-surface-3: color-mix(in srgb, var(--dd-ink) 9%, var(--dd-surface));
+    --dd-ring: color-mix(in srgb, var(--dd-primary) 30%, transparent);
+    --dd-radius: 0.625rem;
+    --dd-radius-sm: 0.5rem;
+    --dd-radius-lg: 0.75rem;
+    --dd-radius-btn: 0.5rem;
+    --dd-radius-icon: 0.625rem;
+    --dd-radius-icon-sm: 0.5rem;
+    --dd-h: 2.25rem;
+    --dd-h-sm: 1.75rem;
+    --dd-ease: 140ms cubic-bezier(0.2, 0, 0, 1);
+    --dd-shadow-sm: 0 1px 2px rgb(15 23 42 / 6%), 0 1px 3px rgb(15 23 42 / 8%);
+    --dd-primary-soft: color-mix(in srgb, var(--dd-primary) 10%, var(--dd-surface));
+    --dd-primary-soft-2: color-mix(in srgb, var(--dd-primary) 18%, var(--dd-surface));
+    --dd-primary-ink: color-mix(in srgb, var(--dd-primary) 78%, var(--dd-ink));
+    --dd-check: url([[pix:repository_multipicker|mark_check]]);
+    --dd-dash: url([[pix:repository_multipicker|mark_dash]]);
+    --dd-dot: url([[pix:repository_multipicker|mark_dot]]);
+    color: var(--dd-ink);
 }
-.multipicker-native-host .fp-content {
-    /* Native YUI applies an inline height; retain a stable chooser viewport. */
-    /* stylelint-disable-next-line declaration-no-important, csstree/validator */
-    height: min(72vh, 48rem) !important;
-    /* Embedded controls replace the native navbar's height allowance on newer cores. */
-    /* stylelint-disable-next-line declaration-no-important */
-    max-height: none !important;
+
+.multipicker-browser .btn,
+.multipicker-browser .badge,
+.multipicker-browser .icon-box {
+    --dd-c: var(--dd-primary);
 }
-.multipicker-native-host .fp-object-container {
-    height: 100%;
-    width: 100%;
-    border: 0;
+
+.multipicker-browser [class*=-primary] {
+    --dd-c: var(--dd-primary);
 }
+
+.multipicker-browser [class*=-secondary] {
+    --dd-c: var(--dd-secondary);
+}
+
+.multipicker-browser [class*=-success] {
+    --dd-c: var(--dd-success);
+}
+
+.multipicker-browser [class*=-info] {
+    --dd-c: var(--dd-info);
+}
+
+.multipicker-browser [class*=-warning] {
+    --dd-c: var(--dd-warning);
+}
+
+.multipicker-browser [class*=-danger] {
+    --dd-c: var(--dd-danger);
+}
+
+.multipicker-browser .btn,
+.multipicker-browser .badge,
+.multipicker-browser .icon-box,
+.multipicker-browser [class*=-primary],
+.multipicker-browser [class*=-secondary],
+.multipicker-browser [class*=-success],
+.multipicker-browser [class*=-info],
+.multipicker-browser [class*=-warning],
+.multipicker-browser [class*=-danger] {
+    --dd-c-soft: color-mix(in srgb, var(--dd-c) 10%, var(--dd-surface));
+    --dd-c-soft-2: color-mix(in srgb, var(--dd-c) 18%, var(--dd-surface));
+    --dd-c-ink: color-mix(in srgb, var(--dd-c) 55%, var(--dd-ink));
+}
+
+.multipicker-browser [class*=-secondary] {
+    --dd-c-soft: color-mix(in srgb, var(--dd-c) 24%, var(--dd-surface));
+    --dd-c-soft-2: color-mix(in srgb, var(--dd-c) 36%, var(--dd-surface));
+    --dd-c-ink: color-mix(in srgb, var(--dd-c) 18%, var(--dd-ink));
+}
+
+.multipicker-browser [class*=-warning] {
+    --dd-c-ink: color-mix(in srgb, var(--dd-c) 30%, var(--dd-ink));
+}
+
+/* stylelint-disable declaration-no-important */
+
+.multipicker-browser .gap-1 {
+    gap: 0.25rem !important;
+}
+
+.multipicker-browser .gap-2 {
+    gap: 0.5rem !important;
+}
+
+.multipicker-browser .gap-3 {
+    gap: 1rem !important;
+}
+
+.multipicker-browser .fw-semibold {
+    font-weight: 600 !important;
+}
+
+.multipicker-browser .fw-bold {
+    font-weight: 700 !important;
+}
+
+.multipicker-browser .ms-auto {
+    margin-left: auto !important;
+}
+
+.multipicker-browser .me-auto {
+    margin-right: auto !important;
+}
+
+.multipicker-browser .visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* stylelint-enable declaration-no-important */
+
 body.multipicker-embedded,
 .multipicker-embedded #page,
 .multipicker-embedded #page-content,
 .multipicker-embedded #region-main {
     background: var(--bs-body-bg);
 }
+
 .multipicker-embedded {
     overflow: hidden;
 }
+
 .multipicker-embedded #page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
     padding: 0;
 }
+
+.multipicker-embedded .embedded-main,
+.multipicker-embedded [role=main] {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.multipicker-embedded .multipicker-browser {
+    flex: 1 1 auto;
+    height: auto;
+}
+
 .multipicker-browser {
     display: flex;
     flex-direction: column;
+    gap: 0.75rem;
     height: calc(100vh - 0.5rem);
     min-height: 0;
-    background: var(--bs-body-bg);
+    padding: 1rem;
+    background: var(--dd-surface);
 }
+
 .multipicker-browser > * {
     flex-shrink: 0;
+    min-width: 0;
 }
+
+.multipicker-browser [data-multipicker-title] {
+    margin: 0;
+    color: var(--dd-ink);
+}
+
+.multipicker-browser [data-multipicker-title]:focus {
+    outline: 0;
+}
+
+.multipicker-browser [data-region=review-head] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.multipicker-browser [data-region=help] {
+    margin: 0;
+    color: var(--dd-muted);
+}
+
+.multipicker-browser [data-region=stage] {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 5rem;
+}
+
 .multipicker-browser .multipicker-results {
     flex: 1 1 auto;
-    min-height: 5rem;
+    min-height: 0;
     overflow: auto;
-    padding: 0.2rem;
+    overscroll-behavior: contain;
+    padding: 0.25rem;
 }
-.multipicker-copy-options {
+
+.multipicker-browser [data-region=foot] {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--dd-hairline);
+    background: var(--dd-surface);
+}
+
+.multipicker-browser .btn.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    min-height: var(--dd-h);
+    border-radius: var(--dd-radius-btn);
+    white-space: nowrap;
+    transition: background-color var(--dd-ease), border-color var(--dd-ease), color var(--dd-ease), box-shadow var(--dd-ease);
+}
+
+.multipicker-browser .btn.btn > .icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    line-height: 1;
+    text-align: center;
+}
+
+.multipicker-browser .btn.btn-sm {
+    min-height: var(--dd-h-sm);
+}
+
+.multipicker-browser .btn.btn-link:not(.btn-icon) {
+    padding-inline: 0.5rem;
+    text-decoration: none;
+}
+
+.multipicker-browser .btn.btn-link:not(.btn-icon):hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.multipicker-browser .btn.btn[class*=btn-outline-] {
+    border-color: var(--dd-line);
+    background-color: transparent;
+    color: var(--dd-ink);
+}
+
+.multipicker-browser .btn.btn[class*=btn-outline-]:hover:not(:disabled):not(.disabled) {
+    border-color: var(--dd-c);
+    background-color: var(--dd-c-soft);
+    color: var(--dd-c-ink);
+}
+
+.multipicker-browser .btn.btn-icon {
+    width: var(--dd-h);
+    height: var(--dd-h);
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--dd-radius-icon);
+    line-height: 1;
+}
+
+.multipicker-browser .btn.btn-icon.btn-sm {
+    width: var(--dd-h-sm);
+    height: var(--dd-h-sm);
+    border-radius: var(--dd-radius-icon-sm);
+}
+
+.multipicker-browser .btn.btn-link.btn-icon {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--dd-muted);
+    text-decoration: none;
+}
+
+.multipicker-browser .btn.btn-link.btn-icon:hover:not(:disabled) {
+    background-color: var(--dd-surface-3);
+    color: var(--dd-ink);
+}
+
+.multipicker-browser .btn.btn.btn-tonal {
+    border-color: transparent;
+    background-color: var(--dd-c-soft);
+    box-shadow: none;
+    color: var(--dd-c-ink);
+}
+
+.multipicker-browser .btn.btn.btn-tonal:hover:not(:disabled):not(.disabled) {
+    background-color: var(--dd-c-soft-2);
+    color: var(--dd-c-ink);
+}
+
+.multipicker-browser .btn.btn.btn-tonal:active:not(:disabled):not(.disabled) {
+    border-color: transparent;
+    background-color: var(--dd-c-soft-2);
+    box-shadow: none;
+    color: var(--dd-c-ink);
+}
+
+.multipicker-browser .btn.btn.btn-tonal:disabled,
+.multipicker-browser .btn.btn.btn-tonal.disabled {
+    background-color: var(--dd-c-soft);
+    color: var(--dd-c-ink);
+}
+
+.multipicker-browser .btn.btn:disabled,
+.multipicker-browser .btn.btn.disabled {
+    opacity: 0.55;
+    box-shadow: none;
+}
+
+.multipicker-browser input.form-check-input {
+    position: static;
+    flex: none;
+    float: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0.1875rem 0 0;
+    border: 1.5px solid var(--dd-line);
+    border-radius: 0.3rem;
+    background-color: var(--dd-surface);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    cursor: pointer;
+    appearance: none;
+    transition: background-color var(--dd-ease), border-color var(--dd-ease), box-shadow var(--dd-ease);
+}
+
+.multipicker-browser input.form-check-input[type=radio] {
+    border-radius: 50%;
+}
+
+.multipicker-browser input.form-check-input:hover:not(:disabled) {
+    border-color: var(--dd-line-hover);
+}
+
+.multipicker-browser input.form-check-input:checked,
+.multipicker-browser input.form-check-input:indeterminate {
+    border-color: var(--dd-primary);
+    background-color: var(--dd-primary);
+}
+
+.multipicker-browser input.form-check-input:checked[type=checkbox] {
+    background-image: var(--dd-check);
+}
+
+.multipicker-browser input.form-check-input:indeterminate[type=checkbox] {
+    background-image: var(--dd-dash);
+}
+
+.multipicker-browser input.form-check-input:checked[type=radio] {
+    background-image: var(--dd-dot);
+}
+
+.multipicker-browser input.form-check-input:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.multipicker-browser .form-check.form-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    min-height: 0;
+    margin: 0;
+    padding-left: 0;
+}
+
+.multipicker-browser .form-check.form-check > .form-check-input {
+    margin-left: 0;
+}
+
+.multipicker-browser .form-check.form-check > .form-check-label {
+    color: var(--dd-ink);
+    cursor: pointer;
+}
+
+.multipicker-browser [role=search] {
+    position: relative;
+    display: flex;
+    flex: 1 1 14rem;
+    align-items: center;
+    min-width: 0;
+    max-width: 26rem;
+}
+
+.multipicker-browser [role=search] > .icon {
+    position: absolute;
+    left: 0.875rem;
+    margin: 0;
+    color: var(--dd-muted);
+    pointer-events: none;
+}
+
+.multipicker-browser [role=search] > .form-control {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: var(--dd-h);
+    padding-left: 2.5rem;
+    border-color: var(--dd-line);
+    border-radius: 999px;
+    background-color: var(--dd-surface);
+    box-shadow: none;
+    color: var(--dd-ink);
+    transition: border-color var(--dd-ease), box-shadow var(--dd-ease);
+}
+
+.multipicker-browser [role=search] > .form-control::placeholder {
+    color: var(--dd-muted);
+}
+
+.multipicker-browser [role=search] > .form-control:hover {
+    border-color: var(--dd-line-hover);
+}
+
+.multipicker-browser [role=search] > .form-control:focus {
+    border-color: var(--dd-primary);
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--dd-ring);
+}
+
+.multipicker-browser [role=search] > .form-control::-webkit-search-cancel-button {
+    display: none;
+    appearance: none;
+}
+
+.multipicker-browser [role=search] > .form-control:has(~ [data-multipicker-clearsearch]:not([hidden])) {
+    padding-right: 2.5rem;
+}
+
+.multipicker-browser [role=search] > [data-multipicker-clearsearch].btn-icon {
+    position: absolute;
+    top: 0;
+    right: 0.375rem;
+    bottom: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-block: auto;
+    font-size: 0.75rem;
+}
+
+.multipicker-browser [data-region=import-options] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
+    gap: 0.75rem 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--dd-hairline);
+    border-radius: var(--dd-radius-lg);
+    background-color: var(--dd-surface-2);
 }
-.multipicker-items {
+
+.multipicker-browser [data-region=import-options] fieldset {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.multipicker-browser [data-region=import-options] legend {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    float: none;
+    width: auto;
+    margin: 0 0 0.125rem;
+    padding: 0;
+    color: var(--dd-ink);
+    font-size: inherit;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.multipicker-browser a.btn.btn-link:is([data-toggle=popover], [data-bs-toggle=popover]) {
+    min-height: 0;
+    padding: 0 0.25rem;
+    vertical-align: middle;
+}
+
+.multipicker-browser [data-region=toolbar] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.multipicker-browser [data-region=location] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.multipicker-browser nav[data-multipicker-location] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.multipicker-browser .breadcrumb.breadcrumb {
+    flex-wrap: nowrap;
+    min-width: 0;
+    margin: 0;
+    padding: 0.25rem 0;
+    overflow: hidden;
+    border-radius: 0;
+    background: none;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item {
+    display: flex;
+    flex: 0 10 auto;
+    align-items: center;
+    min-width: 2.5rem;
+    overflow: hidden;
+    color: var(--dd-muted);
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item.active {
+    flex: 0 1 auto;
+    min-width: 0;
+    color: var(--dd-ink);
+    font-weight: 600;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item + .breadcrumb-item {
+    padding-left: 0;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item::before {
+    flex: none;
+    float: none;
+    padding: 0 0.375rem;
+    color: var(--dd-line);
+    content: "\203a";
+    font-size: 1.15em;
+    line-height: 1.2;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item:first-child::before {
+    padding-left: 0;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item > span,
+.multipicker-browser .breadcrumb .breadcrumb-item > button {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item > button {
+    max-width: 12rem;
+    padding: 0.125rem 0.5rem;
+    border: 0;
+    border-radius: var(--dd-radius-btn);
+    background: none;
+    color: var(--dd-muted);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--dd-ease), color var(--dd-ease), box-shadow var(--dd-ease);
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item > button:hover {
+    background-color: var(--dd-primary-soft);
+    color: var(--dd-primary-ink);
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item > button:active {
+    background-color: var(--dd-primary-soft-2);
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item > button:focus {
+    outline: 0;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item > button:focus-visible {
+    box-shadow: 0 0 0 3px var(--dd-ring);
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item.active > span {
+    padding: 0.125rem 0.5rem;
+}
+
+.multipicker-browser [data-region=layouts].btn-group {
+    flex: none;
+    margin-left: auto;
+}
+
+.multipicker-browser [data-region=layouts].btn-group > .btn.btn-icon {
+    border-radius: 0;
+}
+
+.multipicker-browser [data-region=layouts].btn-group > .btn.btn-icon:first-child {
+    border-top-left-radius: var(--dd-radius-btn);
+    border-bottom-left-radius: var(--dd-radius-btn);
+}
+
+.multipicker-browser [data-region=layouts].btn-group > .btn.btn-icon:last-child {
+    border-top-right-radius: var(--dd-radius-btn);
+    border-bottom-right-radius: var(--dd-radius-btn);
+}
+
+.multipicker-browser [data-region=layouts].btn-group > .btn.btn.btn-icon:is(.active, [aria-pressed=true]) {
+    z-index: 1;
+    border-color: var(--dd-c);
+    background-color: var(--dd-c-soft-2);
+    box-shadow: none;
+    color: var(--dd-c-ink);
+}
+
+.multipicker-browser [data-region=pager] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--dd-muted);
+    font-size: 0.875rem;
+}
+
+.multipicker-browser [data-region=pager] .btn-group {
+    gap: 0.25rem;
+}
+
+.multipicker-browser [data-region=pager] .btn-group > .btn.btn-icon {
+    margin-left: 0;
+    border-radius: var(--dd-radius-icon-sm);
+}
+
+.multipicker-browser .multipicker-range {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.multipicker-browser .multipicker-items {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
     align-items: start;
 }
-.multipicker-node {
+
+.multipicker-browser .multipicker-node {
     min-width: 0;
 }
-.multipicker-browser [data-multipicker-card] {
-    border-radius: 0.5rem;
+
+.multipicker-browser .multipicker-node > .card {
+    border: 1px solid var(--dd-hairline);
+    border-radius: var(--dd-radius);
+    background-color: var(--dd-surface);
+    box-shadow: none;
+    color: var(--dd-ink);
     cursor: pointer;
-    transition: border-color 0.15s, background-color 0.15s;
+    transition: background-color var(--dd-ease), border-color var(--dd-ease), box-shadow var(--dd-ease);
 }
-.multipicker-browser .card-body {
-    gap: 0.5rem;
+
+.multipicker-browser .multipicker-node > .card > .card-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.625rem 0.75rem;
 }
-.multipicker-browser [data-multipicker-check] {
-    width: 1.1rem;
-    height: 1.1rem;
-    margin-top: 0.3rem;
-    flex-shrink: 0;
+
+.multipicker-browser .multipicker-node > .card:hover {
+    border-color: var(--dd-line);
+    box-shadow: var(--dd-shadow-sm);
 }
-.multipicker-card-content {
+
+.multipicker-browser .multipicker-node > .card[data-selected=true] {
+    border-color: var(--dd-primary);
+    background-color: var(--dd-primary-soft);
+}
+
+.multipicker-browser .multipicker-node > .card[data-selected=mixed] {
+    border-style: dashed;
+    border-color: var(--dd-primary);
+}
+
+.multipicker-browser .multipicker-node > .card:has(> .card-body > .form-check-input:focus-visible) {
+    box-shadow: 0 0 0 3px var(--dd-ring);
+}
+
+.multipicker-browser .multipicker-node > .card > .card-body > .form-check-input:focus-visible {
+    box-shadow: none;
+}
+
+.multipicker-browser .multipicker-kind {
+    margin-top: -0.1875rem;
+}
+
+.multipicker-browser .multipicker-card-content {
     display: grid;
-    grid-template-rows: 1.5rem 2.6rem auto;
+    flex: 1 1 auto;
+    gap: 0.25rem;
     min-width: 0;
-    flex: 1;
 }
-.multipicker-card-tools {
-    gap: 0.4rem;
+
+.multipicker-browser .multipicker-title {
+    display: flex;
+    align-items: last baseline;
+    column-gap: 0.375rem;
+    min-width: 0;
 }
-.multipicker-card-tools .icon {
-    width: 1.1rem;
-    height: 1.1rem;
-    margin: 0;
-}
+
 .multipicker-browser .multipicker-name {
     display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    height: 2.6em;
-    max-height: 2.6em;
-    line-height: 1.3;
-    font-size: 0.9rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-.multipicker-browser .multipicker-meta {
-    min-height: 2rem;
-    overflow-wrap: anywhere;
-    font-size: 0.7rem;
-    gap: 0.35rem;
-    align-content: start;
-}
-.multipicker-chip {
-    display: inline-block;
-    border-radius: 1rem;
-    padding: 0.15rem 0.5rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-}
-.multipicker-browser [data-multipicker-card].border-primary,
-.multipicker-browser [data-multipicker-card]:hover {
-    background: var(--bs-primary-bg-subtle);
-    border-color: var(--bs-primary, var(--primary));
-}
-.multipicker-browser [data-multipicker-card]:focus-within {
-    border-color: var(--bs-primary, var(--primary));
-}
-.multipicker-browser .multipicker-open {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.8rem;
-    min-width: 1.8rem;
-    height: 1.8rem;
-    padding: 0;
-    border: 0;
-    border-radius: 0.5rem;
-    line-height: 1;
-    flex-shrink: 0;
-}
-.multipicker-browser .multipicker-open:focus-visible {
-    outline: 2px solid var(--bs-primary, var(--primary));
-    outline-offset: 2px;
-}
-.multipicker-browser .multipicker-open .icon,
-.multipicker-back .icon,
-.multipicker-browser .btn-group .icon {
-    margin: 0;
-}
-.multipicker-browser .multipicker-open .icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 0.85rem;
-    height: 0.85rem;
-    font-size: 0.85rem;
-    line-height: 1;
-}
-.multipicker-browser[data-layout="cards"] .multipicker-children,
-.multipicker-browser[data-layout="list"] .multipicker-children {
-    display: none;
-}
-.multipicker-browser[data-layout="list"] .multipicker-items,
-.multipicker-browser[data-layout="tree"] .multipicker-items {
-    display: block;
-}
-.multipicker-browser[data-layout="list"] .multipicker-node,
-.multipicker-browser[data-layout="tree"] .multipicker-node {
-    margin-bottom: 0.4rem;
-}
-.multipicker-open-tree {
-    display: none;
-}
-.multipicker-browser[data-layout="tree"] .multipicker-open {
-    order: -1;
-}
-.multipicker-browser[data-layout="tree"] .multipicker-open-navigation {
-    display: none;
-}
-.multipicker-browser[data-layout="tree"] .multipicker-open-tree {
-    display: inline-flex;
-}
-.multipicker-browser[data-layout="tree"] .multipicker-open[aria-expanded="true"] .multipicker-open-tree {
-    transform: rotate(90deg);
-}
-.multipicker-browser[data-layout="tree"] .card {
-    border-color: transparent;
-}
-.multipicker-browser[data-layout="tree"] .multipicker-card-content {
-    grid-template-rows: auto auto auto;
-}
-.multipicker-browser[data-layout="tree"] .multipicker-name {
-    height: auto;
-}
-.multipicker-browser [aria-busy="true"] {
-    opacity: 0.55;
-    pointer-events: none;
-}
-.multipicker-footer {
-    background: var(--bs-body-bg);
-}
-
-@media (max-width: 500px) {
-    .multipicker-copy-options,
-    .multipicker-items {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-.multipicker-reviewname {
     min-width: 0;
     overflow: hidden;
+    max-height: 2.8em;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.multipicker-browser .multipicker-type {
+    flex: none;
+    color: var(--dd-muted);
+    font-size: 0.875em;
+    font-style: italic;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.multipicker-browser[data-layout=cards] .multipicker-card-content {
+    grid-template-rows: minmax(2.8em, auto) auto;
+}
+
+.multipicker-browser[data-layout=cards] .multipicker-title {
+    align-self: start;
+}
+
+.multipicker-browser .multipicker-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+    min-height: 1.5rem;
+    color: var(--dd-muted);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.multipicker-browser .multipicker-open {
+    margin-top: -0.0625rem;
+}
+
+.multipicker-browser .multipicker-open-tree {
+    display: none;
+}
+
+.multipicker-browser .multipicker-children {
+    display: none;
+}
+
+.multipicker-browser[data-layout=list] .multipicker-items {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--dd-hairline);
+    border-radius: var(--dd-radius-lg);
+}
+
+.multipicker-browser[data-layout=list] .multipicker-node > .card {
+    border: 0;
+    border-bottom: 1px solid var(--dd-hairline);
+    border-radius: 0;
+}
+
+.multipicker-browser[data-layout=list] .multipicker-node > .card:hover {
+    background-color: var(--dd-surface-2);
+    box-shadow: none;
+}
+
+.multipicker-browser[data-layout=list] .multipicker-node > .card[data-selected=true] {
+    background-color: var(--dd-primary-soft);
+    box-shadow: inset 3px 0 0 var(--dd-primary);
+}
+
+.multipicker-browser[data-layout=list] .multipicker-node > .card[data-selected=mixed] {
+    box-shadow: inset 3px 0 0 var(--dd-primary-soft-2);
+}
+
+.multipicker-browser[data-layout=list] .multipicker-node > .card:has(> .card-body > .form-check-input:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--dd-primary);
+}
+
+.multipicker-browser[data-layout=list] .multipicker-node:last-child > .card {
+    border-bottom: 0;
+}
+
+.multipicker-browser[data-layout=list] .multipicker-node > .card > .card-body {
+    align-items: center;
+}
+
+.multipicker-browser[data-layout=list] .multipicker-kind,
+.multipicker-browser[data-layout=list] .form-check-input,
+.multipicker-browser[data-layout=list] .multipicker-open {
+    margin-top: 0;
+}
+
+.multipicker-browser[data-layout=list] .multipicker-card-content {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    column-gap: 1rem;
+}
+
+.multipicker-browser[data-layout=list] .multipicker-meta {
+    justify-content: flex-end;
+    text-align: end;
+}
+
+.multipicker-browser:is([data-layout=list], [data-layout=tree]) [data-kind=folder] > .card .multipicker-card-content {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.multipicker-browser:is([data-layout=list], [data-layout=tree]) [data-kind=folder] > .card .multipicker-meta {
+    display: none;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-items {
+    display: block;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-node + .multipicker-node {
+    margin-top: 2px;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-node > .card {
+    border-color: transparent;
+    border-radius: var(--dd-radius-sm);
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-node > .card > .card-body {
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-node > .card:hover {
+    background-color: var(--dd-surface-2);
+    box-shadow: none;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-node > .card[data-selected=true] {
+    border-color: transparent;
+    background-color: var(--dd-primary-soft);
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-node > .card[data-selected=mixed] {
+    border-color: var(--dd-primary-soft-2);
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-node > .card:has(> .card-body > .form-check-input:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--dd-primary);
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-card-content {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    column-gap: 1rem;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-meta {
+    justify-content: flex-end;
+    min-height: 0;
+    text-align: end;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-kind,
+.multipicker-browser[data-layout=tree] .form-check-input,
+.multipicker-browser[data-layout=tree] .multipicker-open {
+    margin-top: 0;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-open {
+    order: -1;
+}
+
+.multipicker-browser[data-layout=tree] [data-kind=file] > .card > .card-body {
+    padding-left: calc(0.5rem + var(--dd-h-sm) + 0.625rem);
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-open-navigation {
+    display: none;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-open-tree {
+    display: inline-flex;
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-open[aria-expanded=true] .multipicker-open-tree {
+    transform: rotate(90deg);
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-children {
+    display: block;
+    margin-left: calc(0.5rem + var(--dd-h-sm) / 2);
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--dd-hairline);
+}
+
+.multipicker-browser .multipicker-children > [data-multipicker-treepage] {
+    margin: 0.25rem 0 0.25rem 0.5rem;
+}
+
+.multipicker-browser .multipicker-reviewtree,
+.multipicker-browser .multipicker-reviewskeleton {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.multipicker-browser .multipicker-results > :is(.multipicker-reviewtree, .multipicker-reviewskeleton) {
+    overflow: hidden;
+    border: 1px solid var(--dd-hairline);
+    border-radius: var(--dd-radius-lg);
+}
+
+.multipicker-browser .multipicker-results > :is(.multipicker-reviewtree, .multipicker-reviewskeleton) > li:first-child > [data-multipicker-reviewrow] {
+    border-top: 0;
+}
+
+.multipicker-browser [data-multipicker-reviewrow] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: calc(var(--dd-h-sm) + 0.75rem);
+    padding: 0.375rem 0.75rem;
+    border-top: 1px solid var(--dd-hairline);
+    cursor: pointer;
+    transition: background-color var(--dd-ease), box-shadow var(--dd-ease);
+}
+
+.multipicker-browser [data-multipicker-reviewrow] > .form-check-input {
+    margin-top: 0;
+}
+
+.multipicker-browser [data-multipicker-reviewrow]:hover {
+    background-color: var(--dd-surface-2);
+}
+
+.multipicker-browser [data-multipicker-reviewrow]:has(> .form-check-input:checked),
+.multipicker-browser [data-multipicker-reviewrow]:has(> .form-check-input:indeterminate) {
+    background-color: var(--dd-primary-soft);
+}
+
+.multipicker-browser [data-multipicker-reviewrow]:has(> .form-check-input:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--dd-primary);
+}
+
+.multipicker-browser [data-multipicker-reviewrow] > .form-check-input:focus-visible {
+    box-shadow: none;
+}
+
+.multipicker-browser .multipicker-reviewtree .multipicker-reviewtree [data-multipicker-reviewrow] {
+    padding-left: 0.5rem;
+}
+
+.multipicker-browser [data-kind=file] > [data-multipicker-reviewrow] > .multipicker-kind {
+    margin-left: calc(var(--dd-h-sm) + 0.5rem);
+}
+
+.multipicker-browser .multipicker-reviewtree .multipicker-kind {
+    margin-top: 0;
+}
+
+.multipicker-browser .multipicker-reviewname {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.multipicker-browser [data-multipicker-remove] .icon,
-.multipicker-browser [data-multipicker-delete] .icon,
+
+.multipicker-browser .multipicker-chips {
+    display: inline-flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem;
+}
+
 .multipicker-browser [data-multipicker-reviewtoggle] .icon {
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.multipicker-browser [data-multipicker-reviewtoggle][aria-expanded=true] .icon {
+    transform: rotate(90deg);
+}
+
+.multipicker-browser [data-multipicker-reviewchildren] {
+    margin-left: calc(0.75rem + var(--dd-h-sm) / 2);
+    padding-left: 0.25rem;
+    border-left: 1px solid var(--dd-hairline);
+}
+
+.multipicker-browser [data-multipicker-reviewpage] {
+    margin: 0.25rem 0.5rem;
+}
+
+/* stylelint-disable declaration-no-important */
+
+.multipicker-browser [data-region=selection] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-height: calc(var(--dd-h-sm) + 0.5rem);
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--dd-radius);
+    font-size: 0.875rem;
+    transition: background-color var(--dd-ease), color var(--dd-ease);
+}
+
+.multipicker-browser [data-region=selection].table-toolbar-selection {
+    background-color: var(--dd-primary-soft);
+    color: var(--dd-primary-ink);
+    font-weight: 600;
+}
+
+.multipicker-browser [data-region=selection] .btn.btn-outline-secondary {
+    background-color: var(--dd-surface);
+}
+
+.multipicker-browser [data-multipicker-selectionstatus] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.multipicker-browser .spinner-border {
+    flex: none;
+    border-width: 0.125em;
+}
+
+.multipicker-browser .alert {
+    margin: 0;
+    border-radius: var(--dd-radius-lg);
+}
+
+.multipicker-browser .badge.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35em 0.7em;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    vertical-align: middle;
+}
+
+.multipicker-browser .badge.badge.rounded-pill {
+    padding: 0.35em 0.8em;
+    border-radius: 999px !important;
+}
+
+.multipicker-browser .badge.badge > .icon {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    color: inherit !important;
+    font-size: 0.85em;
+}
+
+.multipicker-browser .badge.badge-soft {
+    background-color: var(--dd-c-soft-2) !important;
+    color: var(--dd-c-ink) !important;
+}
+
+.multipicker-browser .multipicker-kind {
+    position: relative;
+}
+
+.multipicker-browser .badge.badge.multipicker-folder-count {
+    position: absolute;
+    top: -0.375rem;
+    right: -0.5rem;
+    z-index: 1;
+    justify-content: center;
+    min-width: 1.125rem;
+    padding: 0.1875rem 0.3125rem;
+    border: 2px solid var(--dd-surface);
+    font-size: 0.6875rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.multipicker-browser .icon-box.icon-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 0.75rem;
+    background-color: var(--dd-c-soft-2);
+    color: var(--dd-c-ink) !important;
+    font-size: 1.0625rem;
+    line-height: 1;
+}
+
+.multipicker-browser .icon-box.icon-box.p-1 {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+}
+
+.multipicker-browser .icon-box.icon-box.p-3 {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    font-size: 1.375rem;
+}
+
+.multipicker-browser .icon-box.icon-box > .icon {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: 1;
+    text-align: center;
+}
+
+.multipicker-browser [data-region=empty] {
+    display: grid;
+    place-content: center;
+    min-height: 100%;
+    padding: 2.5rem 1.5rem;
+}
+
+.multipicker-browser [data-region=empty] p {
+    max-width: 28rem;
     margin: 0;
 }
-.multipicker-browser [data-multipicker-reviewtoggle][aria-expanded="true"] .icon {
-    transform: rotate(90deg);
+
+.multipicker-browser [data-multipicker-failure] {
+    padding: 0.25rem;
+}
+
+.multipicker-browser [data-multipicker-failure] .alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.multipicker-browser [data-multipicker-failure] [data-multipicker-failure-message] {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.multipicker-browser .multipicker-results[aria-busy=true] {
+    pointer-events: none;
+}
+
+.multipicker-browser .multipicker-results[aria-busy=true] > :not([aria-hidden=true]) {
+    opacity: 0.6;
+    transition: opacity var(--dd-ease);
+}
+
+.multipicker-browser .multipicker-skeleton {
+    pointer-events: none;
+}
+
+.multipicker-browser .multipicker-skeleton .multipicker-node > .card {
+    cursor: default;
+}
+
+.multipicker-browser .multipicker-skeleton .multipicker-node > .card:hover {
+    border-color: var(--dd-hairline);
+    background-color: var(--dd-surface);
+    box-shadow: none;
+}
+
+.multipicker-browser .multipicker-skeleton .placeholder {
+    display: block;
+    flex: none;
+    min-height: 0;
+    height: 0.875rem;
+    border-radius: 0.375rem;
+    background: linear-gradient(90deg, var(--dd-hairline) 0%, var(--dd-surface-3) 50%, var(--dd-hairline) 100%);
+    background-size: 200% 100%;
+    opacity: 1;
+    cursor: default;
+    animation: multipicker-shimmer 1.4s linear infinite;
+}
+
+.multipicker-browser .multipicker-skeleton .placeholder.multipicker-skeleton-box {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.1875rem;
+    border-radius: 0.3rem;
+}
+
+.multipicker-browser .multipicker-skeleton .placeholder.multipicker-skeleton-tile {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-top: -0.1875rem;
+    border-radius: 0.5rem;
+}
+
+.multipicker-browser .multipicker-skeleton .placeholder.multipicker-skeleton-line {
+    width: 70%;
+    margin-block: 0.2rem;
+}
+
+.multipicker-browser .multipicker-skeleton .placeholder.multipicker-skeleton-meta {
+    width: 40%;
+    height: 0.625rem;
+    margin-block: 0.4375rem;
+}
+
+.multipicker-browser[data-layout=tree] .multipicker-skeleton .placeholder.multipicker-skeleton-meta {
+    display: none;
+}
+
+.multipicker-browser .multipicker-skeleton [data-multipicker-reviewrow] .placeholder.multipicker-skeleton-box,
+.multipicker-browser .multipicker-skeleton [data-multipicker-reviewrow] .placeholder.multipicker-skeleton-tile {
+    margin-top: 0;
+}
+
+.multipicker-browser .multipicker-skeleton [data-multipicker-reviewrow] .placeholder.multipicker-skeleton-line {
+    width: 45%;
+}
+
+/* stylelint-enable declaration-no-important */
+
+@keyframes multipicker-shimmer {
+
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .multipicker-browser,
+    .multipicker-browser * {
+        transition: none !important;        /* stylelint-disable-line declaration-no-important */
+    }
+
+    .multipicker-browser .multipicker-skeleton .placeholder {
+        animation: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+
+    .multipicker-browser {
+        padding: 0.75rem;
+    }
+
+    .multipicker-browser .multipicker-items {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .multipicker-browser[data-layout] .multipicker-card-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .multipicker-browser[data-layout] .multipicker-meta {
+        justify-content: flex-start;
+        text-align: start;
+    }
+
+    .multipicker-browser [data-region=import-options] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .multipicker-browser [data-region=toolbar] [role=search] {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .multipicker-browser [data-region=selection] {
+        column-gap: 0.5rem;
+    }
+
+    .multipicker-browser [data-multipicker-reviewrow] {
+        flex-wrap: wrap;
+    }
+
+    .multipicker-browser .multipicker-reviewname {
+        flex: 1 1 0;
+    }
+
+    .multipicker-browser [data-multipicker-reviewrow] > .multipicker-chips {
+        flex-basis: 100%;
+        order: 1;
+        justify-content: flex-start;
+        padding-left: 1.625rem;
+    }
+}
+/* stylelint-disable declaration-no-important */
+
+.multipicker-native-host .fp-navbar {
+    display: none;
+}
+
+.multipicker-native-dialogue {
+    height: auto !important;
+}
+
+.multipicker-native-host .fp-content {
+    /* The validator of Moodle does not know clamp() with calc() inside it, which every supported browser does. */
+    /* stylelint-disable-next-line csstree/validator */
+    height: clamp(20rem, 100vh - 10rem, 48rem) !important;
+    max-height: none !important;
+}
+
+.multipicker-native-host .fp-object-container {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* stylelint-enable declaration-no-important */
+
+.multipicker-browser .btn.btn:focus:not(:focus-visible),
+.multipicker-browser .btn.btn:active:focus:not(:focus-visible),
+.multipicker-browser .page-link.page-link:focus:not(:focus-visible),
+.multipicker-browser .page-link.page-link:active:focus:not(:focus-visible),
+.multipicker-browser .dropdown-item.dropdown-item:focus:not(:focus-visible),
+.multipicker-browser .dropdown-item.dropdown-item:active:focus:not(:focus-visible),
+.multipicker-browser .list-group-item-action.list-group-item-action:focus:not(:focus-visible),
+.multipicker-browser .list-group-item-action.list-group-item-action:active:focus:not(:focus-visible),
+.multipicker-browser button:is(.form-select, .custom-select):focus:not(:focus-visible),
+.multipicker-browser button:is(.form-select, .custom-select):active:focus:not(:focus-visible),
+.multipicker-browser [data-menu-clear][data-menu-clear]:focus:not(:focus-visible),
+.multipicker-browser [data-menu-clear][data-menu-clear]:active:focus:not(:focus-visible),
+.multipicker-browser select.custom-select:focus:not(:focus-visible),
+.multipicker-browser select.custom-select:active:focus:not(:focus-visible),
+.multipicker-browser select.form-select:focus:not(:focus-visible),
+.multipicker-browser select.form-select:active:focus:not(:focus-visible) {
+    outline: 0;
+    box-shadow: none;
+}
+
+.multipicker-browser .btn.btn:focus-visible,
+.multipicker-browser .page-link.page-link:focus-visible,
+.multipicker-browser .dropdown-item.dropdown-item:focus-visible,
+.multipicker-browser .list-group-item-action.list-group-item-action:focus-visible,
+.multipicker-browser button:is(.form-select, .custom-select):focus-visible,
+.multipicker-browser [data-menu-clear][data-menu-clear]:focus-visible,
+.multipicker-browser select.custom-select:focus-visible,
+.multipicker-browser select.form-select:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--dd-ring);
+}
+
+.multipicker-browser select.custom-select:focus:not(:focus-visible),
+.multipicker-browser select.form-select:focus:not(:focus-visible),
+.multipicker-browser button:is(.form-select, .custom-select):focus:not(:focus-visible) {
+    border-color: var(--dd-line-hover);
+}
+
+.multipicker-browser .btn.btn:is([class*=btn-outline-], .btn-link):active:not(:disabled):not(.disabled),
+.multipicker-browser .btn.btn:is([class*=btn-outline-], .btn-link).active:not(:disabled):not(.disabled) {
+    border-color: var(--dd-c);
+    background-color: var(--dd-c-soft-2);
+    box-shadow: none;
+    color: var(--dd-c-ink);
+}
+
+.multipicker-browser .btn.btn.btn-link:active:not(:disabled):not(.disabled) {
+    border-color: transparent;
+}
+
+.multipicker-browser .btn.btn:is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-info):active:not(:disabled):not(.disabled) {
+    box-shadow: none;
+    filter: brightness(0.94);
+}
+
+.multipicker-browser input.form-check-input[type]:focus:not(:focus-visible),
+.multipicker-browser input[type=checkbox].form-check-input:focus:not(:focus-visible),
+.multipicker-browser input[type=radio].form-check-input:focus:not(:focus-visible) {
+    outline: 0;
+    box-shadow: none;
+}
+
+.multipicker-browser input.form-check-input[type]:not(:checked):focus:not(:focus-visible),
+.multipicker-browser input[type=checkbox].form-check-input:not(:checked):focus:not(:focus-visible),
+.multipicker-browser input[type=radio].form-check-input:not(:checked):focus:not(:focus-visible) {
+    border-color: var(--dd-line-hover);
+}
+
+.multipicker-browser input.form-check-input[type]:active,
+.multipicker-browser input[type=checkbox].form-check-input:active,
+.multipicker-browser input[type=radio].form-check-input:active {
+    filter: none;
+}
+
+.multipicker-browser input.form-check-input[type]:focus-visible,
+.multipicker-browser input[type=checkbox].form-check-input:focus-visible,
+.multipicker-browser input[type=radio].form-check-input:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--dd-ring);
+}
+
+.multipicker-browser .custom-control-input:focus:not(:focus-visible) ~ .custom-control-label::before {
+    box-shadow: none;
+}
+
+.multipicker-browser .custom-control-input:not(:checked):focus:not(:focus-visible) ~ .custom-control-label::before {
+    border-color: var(--dd-line-hover);
+}
+
+.multipicker-browser .custom-control-input:not(:disabled):active ~ .custom-control-label::before {
+    border-color: var(--dd-primary);
+    background-color: var(--dd-primary-soft);
 }

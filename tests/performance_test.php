@@ -27,6 +27,7 @@ namespace repository_multipicker;
 use repository_multipicker\local\browser;
 use repository_multipicker\local\preview;
 use repository_multipicker\local\destination_path;
+use repository_multipicker\local\scope_cache;
 use repository_multipicker\output\review;
 
 /**
@@ -46,7 +47,7 @@ final class performance_test extends \advanced_testcase {
      * @return array Scope and course source.
      */
     private function fixture(): array {
-        global $USER, $SESSION;
+        global $USER;
         $this->resetAfterTest();
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course(['fullname' => str_repeat('Course ', 35)]);
@@ -60,7 +61,7 @@ final class performance_test extends \advanced_testcase {
         }
         $scope = ['userid' => $USER->id, 'expires' => time() + 3600, 'draftid' => file_get_unused_draft_itemid(),
             'types' => ['*'], 'maxbytes' => -1, 'areamaxbytes' => -1, 'contextid' => $context->id];
-        $SESSION->repository_multipicker['performance'] = $scope;
+        scope_cache::set('performance', $scope);
         $node = get_file_browser()->get_file_info(\context_course::instance($course->id));
         return [$scope, base64_encode(json_encode($node->get_params()))];
     }
@@ -69,7 +70,7 @@ final class performance_test extends \advanced_testcase {
      * Long source labels cannot reach the database with an oversized destination path.
      */
     public function test_long_unicode_hierarchy_is_copied_without_overflow(): void {
-        global $SESSION, $USER;
+        global $USER;
         [$scope, $source] = $this->fixture();
         $operations = browser::review($scope, [$source], 10, '/');
         $this->assertCount(2, $operations);
@@ -77,8 +78,8 @@ final class performance_test extends \advanced_testcase {
             $this->assertLessThanOrEqual(255, \core_text::strlen($operation['filepath']));
             $this->assertStringContainsString('-', $operation['filepath']);
         }
-        $SESSION->repository_multipicker['performance'] += ['sources' => [$source], 'approval' => $operations,
-            'maxfiles' => 10, 'basepath' => '/'];
+        scope_cache::update('performance', ['sources' => [$source], 'approval' => browser::fingerprint($operations),
+            'maxfiles' => 10, 'basepath' => '/']);
         browser::apply('performance', ['itemid' => $scope['draftid']], -1, -1);
         $files = get_file_storage()->get_area_files(
             \context_user::instance($USER->id)->id,
@@ -105,7 +106,7 @@ final class performance_test extends \advanced_testcase {
      * A large mixed-source batch remains valid when the native Folder form saves its draft.
      */
     public function test_many_imported_files_save_through_the_native_folder_editor(): void {
-        global $CFG, $SESSION;
+        global $CFG;
         [$scope, $source] = $this->fixture();
         for ($index = 0; $index < 250; $index++) {
             get_file_storage()->create_file_from_string(['contextid' => $scope['contextid'], 'component' => 'mod_folder',
@@ -114,8 +115,8 @@ final class performance_test extends \advanced_testcase {
         }
         $operations = browser::review($scope, [$source], 1000, '/');
         $this->assertCount(252, $operations);
-        $SESSION->repository_multipicker['performance'] += ['sources' => [$source], 'approval' => $operations,
-            'maxfiles' => 1000, 'basepath' => '/'];
+        scope_cache::update('performance', ['sources' => [$source], 'approval' => browser::fingerprint($operations),
+            'maxfiles' => 1000, 'basepath' => '/']);
         browser::apply('performance', ['itemid' => $scope['draftid']], -1, -1);
 
         require_once($CFG->libdir . '/filelib.php');

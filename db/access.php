@@ -25,7 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 $capabilities = [
     'repository/multipicker:view' => [
-        'captype' => 'read', 'contextlevel' => CONTEXT_SYSTEM,
+        // Checked in the filemanager's own context, so it is declared at module level like core repository capabilities.
+        'captype' => 'read', 'contextlevel' => CONTEXT_MODULE,
         'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW],
     ],
 ];

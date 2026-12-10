@@ -33,16 +33,18 @@ final class source_tree {
      *
      * @param array $sources Selected source nodes.
      * @param array $excluded Removed descendants.
+     * @param array $types Accepted native file types, used to hide the same levels as Server files.
      * @return \Generator Authorized file leaves.
      */
-    public static function files(array $sources, array $excluded): \Generator {
+    public static function files(array $sources, array $excluded, array $types = ['*']): \Generator {
         [$pending, $omitted] = self::initial_nodes($sources, $excluded);
+        $extensions = in_array('*', $types, true) ? '*' : file_get_typegroup('extension', $types);
         $visited = [];
         $files = [];
         $steps = 0;
         while ($pending) {
-            if (++$steps > 10000) {
-                throw new \moodle_exception('limit', 'repository_multipicker');
+            if (++$steps > browser::MAXNODES) {
+                throw new \moodle_exception('limitnodes', 'repository_multipicker', '', browser::MAXNODES);
             }
             [$node, $relative, $ancestors] = array_pop($pending);
             $identity = json_encode($node->get_params());
@@ -51,7 +53,7 @@ final class source_tree {
             }
             $visited[$identity] = true;
             if ($node->is_directory()) {
-                self::children($node, $relative, $ancestors, $pending);
+                self::children($node, $relative, $ancestors, $pending, $extensions);
                 continue;
             }
             $file = self::unique_file($node, $files);
@@ -91,17 +93,44 @@ final class source_tree {
      * @param string $relative Relative source path.
      * @param array $ancestors Encoded ancestors.
      * @param array $pending Traversal stack.
+     * @param string|array $extensions Accepted extensions, or '*'.
      */
-    private static function children(\file_info $node, string $relative, array $ancestors, array &$pending): void {
+    private static function children(
+        \file_info $node,
+        string $relative,
+        array $ancestors,
+        array &$pending,
+        $extensions = '*'
+    ): void {
+        // An activity's only non-empty file area is hidden by Server files, so it must not become a destination folder.
+        $singlearea = $node instanceof \file_info_context_module && $node->count_non_empty_children($extensions, 2) <= 1;
         foreach ($node->get_children() as $child) {
             if (!$child->is_readable()) {
                 continue;
             }
             $directory = $child->is_directory();
-            $childpath = $relative . ($directory ? clean_param($child->get_visible_name(), PARAM_FILE) . '/' : '');
+            $named = $directory && !self::hidden_level($child, $singlearea);
+            $childpath = $relative . ($named ? clean_param($child->get_visible_name(), PARAM_FILE) . '/' : '');
             $parents = $directory ? array_merge($ancestors, [base64_encode(json_encode($child->get_params()))]) : $ancestors;
             $pending[] = [$child, $childpath, $parents];
         }
+    }
+
+    /**
+     * Whether Server files hides this directory level while browsing (repository_local::can_skip()).
+     *
+     * @param \file_info $node Readable directory.
+     * @param bool $singlearea The parent activity has at most one non-empty file area.
+     * @return bool Hidden level.
+     */
+    private static function hidden_level(\file_info $node, bool $singlearea): bool {
+        global $CFG;
+        if ($node instanceof \file_info_context_coursecat) {
+            return empty($CFG->navshowmycoursecategories) && !has_capability('moodle/course:update', \context_system::instance());
+        }
+        $params = $node->get_params();
+        return $singlearea && !empty($params['filearea']) && in_array($params['filepath'] ?? '/', ['/', null, ''], true)
+            && in_array($params['filename'] ?? '.', ['.', null, ''], true);
     }
 
     /**

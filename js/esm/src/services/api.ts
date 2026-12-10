@@ -2,36 +2,88 @@
 // Moodle is free software under the GNU GPL v3 or later.
 
 /**
- * Authenticated browser transport.
+ * Chooser web services, with the templates of the shell rendered in the browser.
  * @module repository_multipicker/services/api
  * @copyright 2026 Didactika.org
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import type {Response} from '../types';
-import Config from '@moodle/lms/core/config';
+import type {Card, Crumb, NativeFile, Response, ReviewLevel, ServiceError} from '../types';
+import {fetchOne} from '@moodle/lms/core/ajax';
+import {requireAsync} from '@moodle/lms/core/amd';
+
+/** The templates module of Moodle, which only exists as an AMD module. */
+interface Templates {render(name: string, context: object): Promise<string>}
+
+/** Arguments of a chooser request: the action, and what it needs. */
+export type Fields = Record<string, string | number | boolean | string[] | undefined>;
 
 /**
- * Send a session-bound browser request.
- * @param {string} scope Session scope.
- * @param {Object} fields Request data.
- * @returns {Promise<Object>} Response.
+ * Call one plugin web service.
+ * @param methodname Web service name.
+ * @param args Arguments.
+ * @returns Response.
  */
-export const request = async(scope: string, fields: Record<string, string | number | string[]>): Promise<Response> => {
-    const body = new URLSearchParams({scope, ajax: '1', sesskey: Config.sesskey});
-    Object.entries(fields).forEach(([key, value]) => {
-        if (Array.isArray(value)) {
-            value.forEach(item => body.append(key + '[]', item));
-        } else {
-            body.append(key, String(value));
-        }
-    });
-    const response = await fetch(Config.wwwroot + '/repository/multipicker/browser.php', {
-        method: 'POST', credentials: 'same-origin', body,
-    });
-    const result = await response.json() as Response;
-    if (!response.ok || result.error) {
-        throw new Error(result.error || response.statusText);
+const call = async <T>(methodname: string, args: Record<string, unknown>): Promise<T> => {
+    try {
+        return await fetchOne<T>({methodname, args});
+    } catch (exception) {
+        // Keep the code of the exception: an unavailable scope is drawn as a state, not as an error.
+        const failure = exception as {message?: string; errorcode?: string} | undefined;
+        const error: ServiceError = new Error(failure?.message || String(exception));
+        error.errorcode = failure?.errorcode || '';
+        throw error;
     }
-    return result;
+};
+
+/**
+ * Render one template of the plugin.
+ * @param name Template name inside the plugin.
+ * @param context Template context.
+ * @returns Markup.
+ */
+const render = async(name: string, context: object): Promise<string> =>
+    (await requireAsync<Templates>('core/templates')).render('repository_multipicker/browser/' + name, context);
+
+/**
+ * Render a review level, or nothing when the service returned none.
+ * @param level Review level.
+ * @returns Markup.
+ */
+const renderReview = async(level: ReviewLevel | undefined): Promise<string> => level ? render('review', level) : '';
+
+/**
+ * Send a chooser request and return markup ready for the shell.
+ * @param scope Session scope.
+ * @param fields Action and its arguments.
+ * @returns Response, with rendered html where the action displays one.
+ */
+export const request = async(scope: string, fields: Fields): Promise<Response> => {
+    const {action, ...args} = fields;
+    if (action === 'list') {
+        const response = await call<{cards: Card[]; total: number; previous: boolean; next: boolean; parent: string;
+            location: string; crumbs: Crumb[]; selection?: string[]}>('repository_multipicker_get_listing', {scope,
+            path: args.path || '', page: args.page || 0, query: args.query || '', draftid: args.draftid || 0});
+        const html = await render('results', {cards: response.cards, query: args.query || '', nested: !!args.nested});
+        return {...response, html, sources: response.selection ?? null};
+    }
+    if (action === 'selectall') {
+        return call<{sources: string[]}>('repository_multipicker_select_all', {scope, path: args.path || '',
+            query: args.query || '', draftid: args.draftid || 0});
+    }
+    if (action === 'reviewchildren') {
+        const level = await call<ReviewLevel>('repository_multipicker_get_review_level', {scope, path: args.path || '/',
+            page: args.page || 0, copymode: args.aliases ? 'reference' : 'copy'});
+        return {html: await renderReview(level)};
+    }
+    const selection = {sources: args.sources, excluded: args.excluded, maxfiles: args.maxfiles, basepath: args.basepath,
+        preservefolders: !!args.preservefolders, copymode: args.copymode};
+    const response = await call<{count: number; importable: number; counts: Array<{source: string; count: number}>;
+        excluded?: string[]; review?: ReviewLevel; file?: NativeFile}>('repository_multipicker_prepare_selection', {scope,
+        mode: action, selection, removed: args.removed || [], kept: args.kept || [], draftid: args.draftid || 0});
+    const counts: Record<string, number> = {};
+    response.counts.forEach(({source, count}) => {
+        counts[source] = count;
+    });
+    return {...response, counts, html: await renderReview(response.review)};
 };

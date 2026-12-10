@@ -6,10 +6,11 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { renderPicker } from "../components/PickerView";
+import { pageCount, paged, range, renderPicker, text } from "../components/PickerView";
 import Selectors from "../lib/selectors";
 import { request } from "../services/api";
 import { options } from "../services/native";
+const SKELETON_DELAY = 300;
 const createActions = /* @__PURE__ */ __name((root) => {
   const selected = /* @__PURE__ */ new Set();
   const excluded = /* @__PURE__ */ new Set();
@@ -21,10 +22,47 @@ const createActions = /* @__PURE__ */ __name((root) => {
   const scope = root.dataset.scope;
   const element = /* @__PURE__ */ __name((selector) => root.querySelector(selector), "element");
   const results = element(Selectors.results);
-  let path = "", parent = "", query = "";
-  let page = 0, count = 0;
-  let review = false, busy = false, pendingSearch = false;
+  let path = "";
+  let query = "";
+  let page = 0;
+  let pages = { previous: false, next: false };
+  let total = 0;
+  let listing = false;
+  let count = 0;
+  let importable = 0;
+  let review = false;
+  let busy = false;
+  let pendingSearch = false;
   let approvedFile;
+  let applied = { copymode: "copy", preserve: true };
+  let lastLoad;
+  let failures = 0;
+  let skeletonAt = 0;
+  let skeletonTimer;
+  let saved = null;
+  const moreButton = /* @__PURE__ */ __name(() => {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "btn btn-sm btn-link";
+    more.dataset.multipickerMore = "";
+    more.textContent = root.dataset.showmore;
+    return more;
+  }, "moreButton");
+  const showWorking = /* @__PURE__ */ __name((target, on) => {
+    target.querySelectorAll(Selectors.spinner + "," + Selectors.working).forEach((node) => {
+      node.hidden = !on;
+    });
+    target.querySelectorAll(Selectors.idle).forEach((node) => {
+      node.hidden = on;
+    });
+  }, "showWorking");
+  const announce = /* @__PURE__ */ __name((message) => {
+    const region = element(Selectors.announce);
+    region.textContent = "";
+    window.setTimeout(() => {
+      region.textContent = message;
+    }, 50);
+  }, "announce");
   const belongs = /* @__PURE__ */ __name((source, nodes) => {
     for (let depth = 0; source && depth < 100; depth++) {
       if (nodes.has(source)) {
@@ -34,6 +72,34 @@ const createActions = /* @__PURE__ */ __name((root) => {
     }
     return false;
   }, "belongs");
+  const skeleton = /* @__PURE__ */ __name((shape, size) => {
+    const template = element(Selectors.skeleton(shape));
+    const container = document.createElement(shape === "review" ? "ul" : "div");
+    container.className = shape === "review" ? "multipicker-skeleton multipicker-reviewskeleton" : "multipicker-items multipicker-skeleton";
+    container.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < size; index++) {
+      container.append(template.content.cloneNode(true));
+    }
+    return container;
+  }, "skeleton");
+  const showSkeleton = /* @__PURE__ */ __name((shape) => {
+    if (saved === null) {
+      saved = results.innerHTML;
+    }
+    const size = shape === "browse" && root.dataset.layout === "cards" ? 6 : 8;
+    results.replaceChildren(skeleton(shape, size));
+    skeletonAt = Date.now();
+  }, "showSkeleton");
+  const paint = /* @__PURE__ */ __name(async (html) => {
+    window.clearTimeout(skeletonTimer);
+    const wait = skeletonAt ? SKELETON_DELAY - (Date.now() - skeletonAt) : 0;
+    if (wait > 0) {
+      await new Promise((resolve) => window.setTimeout(resolve, wait));
+    }
+    skeletonAt = 0;
+    saved = null;
+    results.innerHTML = html;
+  }, "paint");
   const sync = /* @__PURE__ */ __name(() => renderPicker(root, {
     selected,
     excluded,
@@ -42,11 +108,15 @@ const createActions = /* @__PURE__ */ __name((root) => {
     reviewChecks,
     reviewPaths,
     count,
+    importable,
     review,
     busy,
-    parent,
-    query
+    listing,
+    query,
+    page,
+    total
   }), "sync");
+  const copyMode = /* @__PURE__ */ __name(() => element(Selectors.copyModeChecked)?.value || "copy", "copyMode");
   const fields = /* @__PURE__ */ __name((action) => {
     const native = options();
     if (!native || native.env !== "filemanager") {
@@ -59,50 +129,156 @@ const createActions = /* @__PURE__ */ __name((root) => {
       draftid: native.itemid || 0,
       maxfiles: native.maxfiles ?? 1,
       basepath: native.savepath || "/",
-      copymode: element(Selectors.copyMode).value,
+      copymode: copyMode(),
       preservefolders: element(Selectors.preserve).checked ? 1 : 0
     };
   }, "fields");
   const registerChildren = /* @__PURE__ */ __name((container, source) => {
     container.querySelectorAll(":scope > .multipicker-items > .multipicker-node > .card " + Selectors.check).forEach((check) => parents.set(check.value, source));
   }, "registerChildren");
-  const list = /* @__PURE__ */ __name(async () => {
+  const locate = /* @__PURE__ */ __name((response) => {
+    const location = element(Selectors.location);
+    const crumbs = response.crumbs?.length ? response.crumbs : [{ name: response.location || "", path: "" }].filter((crumb) => crumb.name);
+    location.title = response.location || "";
+    location.querySelector(".breadcrumb").replaceChildren(...crumbs.map((crumb, index) => {
+      const item = document.createElement("li");
+      item.className = "breadcrumb-item";
+      if (index === crumbs.length - 1) {
+        item.classList.add("active");
+        item.setAttribute("aria-current", "location");
+        const name = document.createElement("span");
+        name.textContent = crumb.name;
+        name.title = crumb.name;
+        item.append(name);
+      } else {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = crumb.name;
+        button.title = crumb.name;
+        button.dataset.multipickerCrumb = crumb.path;
+        item.append(button);
+      }
+      return item;
+    }));
+  }, "locate");
+  const list = /* @__PURE__ */ __name(async ({ silent = false } = {}) => {
     const requestedQuery = query;
     const response = await request(scope, { action: "list", path, page, query, draftid: options()?.itemid || 0 });
     if (requestedQuery !== query) {
       pendingSearch = true;
       return;
     }
+    await paint(response.html);
+    if (!paged(root, query) && response.next) {
+      results.append(moreButton());
+    }
     listingSources = response.sources;
-    results.innerHTML = response.html;
     registerChildren(results, path);
-    parent = response.parent || "";
-    element(Selectors.previous).hidden = !response.previous;
-    element(Selectors.next).hidden = !response.next;
-    element(Selectors.location).textContent = response.location || "";
-    element(Selectors.location).title = response.location || "";
+    pages = { previous: !!response.previous, next: !!response.next };
+    total = Math.max(0, response.total ?? 0);
+    locate(response);
+    const changed = review;
     review = false;
+    if (changed) {
+      element(Selectors.title).focus();
+    }
+    if (!silent) {
+      announce(text(root, "shown", (response.cards || []).length));
+    }
   }, "list");
-  const run = /* @__PURE__ */ __name(async (operation) => {
+  const showFailure = /* @__PURE__ */ __name((error) => {
+    failures++;
+    const message = error instanceof Error ? error.message : String(error);
+    element(Selectors.failureMessage).textContent = failures >= 3 ? message + " " + root.dataset.reopen : message;
+    results.hidden = true;
+    element(Selectors.failure).hidden = false;
+    element(Selectors.retry).focus();
+  }, "showFailure");
+  const showUnavailable = /* @__PURE__ */ __name(() => {
+    saved = null;
+    results.hidden = false;
+    element(Selectors.failure).hidden = true;
+    results.replaceChildren(element(Selectors.unavailable).content.cloneNode(true));
+  }, "showUnavailable");
+  const fail = /* @__PURE__ */ __name((error, load) => {
+    const failure = error;
+    if (failure?.errorcode === "unavailable" || failure?.message === root.dataset.unavailable) {
+      showUnavailable();
+    } else if (load) {
+      showFailure(error);
+    } else {
+      element(Selectors.error).textContent = error instanceof Error ? error.message : String(error);
+      element(Selectors.error).hidden = false;
+    }
+  }, "fail");
+  const showLoading = /* @__PURE__ */ __name((mode, shape) => {
+    if (mode === "quiet") {
+      return;
+    }
+    results.setAttribute("aria-busy", "true");
+    if (mode === "fresh") {
+      showSkeleton(shape);
+    } else {
+      skeletonTimer = window.setTimeout(() => showSkeleton(shape), SKELETON_DELAY);
+    }
+  }, "showLoading");
+  const hideLoading = /* @__PURE__ */ __name(() => {
+    window.clearTimeout(skeletonTimer);
+    if (saved !== null) {
+      results.innerHTML = saved;
+      saved = null;
+    }
+    skeletonAt = 0;
+    results.removeAttribute("aria-busy");
+  }, "hideLoading");
+  const startProgress = /* @__PURE__ */ __name((progress) => progress ? window.setTimeout(() => showWorking(progress, true), SKELETON_DELAY) : 0, "startProgress");
+  const stopProgress = /* @__PURE__ */ __name((progress, timer) => {
+    window.clearTimeout(timer);
+    if (progress) {
+      showWorking(progress, false);
+    }
+  }, "stopProgress");
+  const restoreFocus = /* @__PURE__ */ __name((focused) => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (lost && focused instanceof HTMLElement && focused.isConnected && !focused.disabled && focused !== document.body) {
+      focused.focus();
+    }
+  }, "restoreFocus");
+  const run = /* @__PURE__ */ __name(async (operation, { load = false, mode = "quiet", shape = "browse", progress = null } = {}) => {
     if (busy) {
       return;
     }
     busy = true;
-    results.setAttribute("aria-busy", "true");
+    listing = load && mode !== "quiet";
+    const focused = document.activeElement;
+    const progressTimer = startProgress(progress);
     element(Selectors.error).hidden = true;
+    if (load) {
+      lastLoad = /* @__PURE__ */ __name(() => run(operation, { load, mode, shape }), "lastLoad");
+    }
+    if (load || mode !== "quiet") {
+      results.hidden = false;
+      element(Selectors.failure).hidden = true;
+    }
+    showLoading(mode, shape);
     sync();
     try {
       await operation();
+      if (load) {
+        failures = 0;
+      }
     } catch (error) {
-      element(Selectors.error).textContent = error instanceof Error ? error.message : String(error);
-      element(Selectors.error).hidden = false;
+      fail(error, load);
     } finally {
+      hideLoading();
       busy = false;
-      results.removeAttribute("aria-busy");
+      listing = false;
+      stopProgress(progress, progressTimer);
       sync();
+      restoreFocus(focused);
       if (pendingSearch) {
         pendingSearch = false;
-        void run(list);
+        void run(list, { load: true, mode: "reload" });
       }
     }
   }, "run");
@@ -112,7 +288,8 @@ const createActions = /* @__PURE__ */ __name((root) => {
     folderCounts = response.counts || {};
   }, "inspect");
   const changeSelection = /* @__PURE__ */ __name((mutate) => run(async () => {
-    const oldSelection = [...selected], oldExclusions = [...excluded];
+    const oldSelection = [...selected];
+    const oldExclusions = [...excluded];
     mutate();
     sync();
     try {
@@ -124,7 +301,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
       oldExclusions.forEach((source) => excluded.add(source));
       throw error;
     }
-  }), "changeSelection");
+  }, { progress: element(Selectors.selectionStatus) }), "changeSelection");
   const navigate = /* @__PURE__ */ __name((source) => run(async () => {
     const previousPath = path;
     path = source;
@@ -135,9 +312,14 @@ const createActions = /* @__PURE__ */ __name((root) => {
       path = previousPath;
       throw error;
     }
-  }), "navigate");
+  }, { load: true, mode: "fresh" }), "navigate");
   const layout = /* @__PURE__ */ __name((view) => {
     if (!["cards", "list", "tree"].includes(view)) {
+      return;
+    }
+    const crossing = paged(root, query) !== paged(root, query, view);
+    const restart = crossing && page > 0;
+    if (crossing && busy) {
       return;
     }
     root.dataset.layout = view;
@@ -146,8 +328,43 @@ const createActions = /* @__PURE__ */ __name((root) => {
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     });
+    if (restart) {
+      page = 0;
+      void run(list, { load: true, mode: "fresh" });
+      return;
+    }
+    if (crossing) {
+      results.querySelector(":scope > " + Selectors.more)?.remove();
+      if (!paged(root, query) && pages.next) {
+        results.append(moreButton());
+      }
+    }
     sync();
   }, "layout");
+  const goTo = /* @__PURE__ */ __name((target) => run(async () => {
+    const previousPage = page;
+    page = target;
+    try {
+      await list({ silent: true });
+    } catch (error) {
+      page = previousPage;
+      throw error;
+    }
+    results.scrollTop = 0;
+    results.focus();
+    announce(range(root, "showingrange", page, total));
+  }, { load: true, mode: "fresh" }), "goTo");
+  const loadBranch = /* @__PURE__ */ __name(async (container, shape, before, load) => {
+    const placeholder = skeleton(shape, 3);
+    container.insertBefore(placeholder, before);
+    container.setAttribute("aria-busy", "true");
+    try {
+      return await load();
+    } finally {
+      placeholder.remove();
+      container.removeAttribute("aria-busy");
+    }
+  }, "loadBranch");
   const tree = /* @__PURE__ */ __name((button, nextPage = 0) => run(async () => {
     const node = button.closest(Selectors.node);
     const children = node.querySelector(Selectors.children);
@@ -155,8 +372,22 @@ const createActions = /* @__PURE__ */ __name((root) => {
       children.hidden = !children.hidden;
     } else {
       const source = node.dataset.source;
-      const response = await request(scope, { action: "list", path: source, page: nextPage, draftid: options()?.itemid || 0 });
       node.querySelector(Selectors.treePage)?.remove();
+      const wasHidden = children.hidden;
+      children.hidden = false;
+      let response;
+      try {
+        response = await loadBranch(children, "browse", null, () => request(scope, {
+          action: "list",
+          path: source,
+          page: nextPage,
+          draftid: options()?.itemid || 0,
+          nested: true
+        }));
+      } catch (error) {
+        children.hidden = wasHidden;
+        throw error;
+      }
       children.insertAdjacentHTML("beforeend", response.html);
       registerChildren(children, source);
       if (response.next) {
@@ -164,18 +395,45 @@ const createActions = /* @__PURE__ */ __name((root) => {
         more.type = "button";
         more.className = "btn btn-sm btn-link";
         more.dataset.multipickerTreepage = String(nextPage + 1);
-        more.textContent = element(Selectors.next).textContent;
+        more.textContent = root.dataset.showmore;
         children.append(more);
       }
       children.dataset.complete = String(!response.next);
       children.dataset.loaded = "true";
-      children.hidden = false;
     }
     node.querySelector(Selectors.open)?.setAttribute("aria-expanded", String(!children.hidden));
-  }), "tree");
-  element(Selectors.reference).disabled = Math.floor((options()?.return_types || 0) / 4) % 2 !== 1;
+  }, { load: true }), "tree");
+  const applyReview = /* @__PURE__ */ __name((response) => {
+    reviewChecks.clear();
+    reviewPaths.clear();
+    approvedFile = response.file;
+    count = response.count || 0;
+    importable = response.importable || 0;
+    folderCounts = response.counts || {};
+    applied = { copymode: copyMode(), preserve: element(Selectors.preserve).checked };
+  }, "applyReview");
+  const setOptions = /* @__PURE__ */ __name(({ copymode, preserve }) => {
+    root.querySelectorAll(Selectors.copyMode).forEach((radio) => {
+      radio.checked = radio.value === copymode;
+    });
+    element(Selectors.preserve).checked = preserve;
+  }, "setOptions");
+  const search = /* @__PURE__ */ __name(() => {
+    page = 0;
+    if (busy) {
+      pendingSearch = true;
+    } else {
+      void run(list, { load: true, mode: "reload" });
+    }
+  }, "search");
+  const references = Math.floor((options()?.return_types || 0) / 4) % 2 === 1;
+  element(Selectors.methods).hidden = !references;
+  if (!references) {
+    setOptions({ copymode: "copy", preserve: element(Selectors.preserve).checked });
+  }
   return {
-    load: /* @__PURE__ */ __name(() => run(list), "load"),
+    load: /* @__PURE__ */ __name(() => run(list, { load: true, mode: "fresh" }), "load"),
+    retry: /* @__PURE__ */ __name(() => lastLoad?.(), "retry"),
     toggle: /* @__PURE__ */ __name((check) => {
       const checked = check.checked;
       const branch = /* @__PURE__ */ new Set([check.value]);
@@ -204,7 +462,8 @@ const createActions = /* @__PURE__ */ __name((root) => {
       excluded.clear();
     }), "clear"),
     selectAll: /* @__PURE__ */ __name(() => run(async () => {
-      const old = [...selected], oldExcluded = [...excluded];
+      const old = [...selected];
+      const oldExcluded = [...excluded];
       try {
         const response = !query && listingSources ? { sources: listingSources } : await request(scope, { action: "selectall", path, query, draftid: options()?.itemid || 0 });
         (response.sources || []).forEach((source) => {
@@ -223,77 +482,109 @@ const createActions = /* @__PURE__ */ __name((root) => {
         oldExcluded.forEach((source) => excluded.add(source));
         throw error;
       }
-    }), "selectAll"),
+    }, { progress: element(Selectors.selectall) }), "selectAll"),
     open: /* @__PURE__ */ __name((button) => root.dataset.layout === "tree" ? tree(button) : navigate(button.dataset.multipickerOpen), "open"),
     treePage: /* @__PURE__ */ __name((button) => tree(button, Number(button.dataset.multipickerTreepage)), "treePage"),
     layout,
     search: /* @__PURE__ */ __name((value) => {
       query = value;
-      page = 0;
-      if (busy) {
-        pendingSearch = true;
-      } else {
-        void run(list);
-      }
+      search();
     }, "search"),
     clearSearch: /* @__PURE__ */ __name(() => {
       element(Selectors.query).value = "";
       query = "";
-      page = 0;
-      if (busy) {
-        pendingSearch = true;
-      } else {
-        void run(list);
-      }
+      search();
+      element(Selectors.query).focus();
     }, "clearSearch"),
-    copyOptions: /* @__PURE__ */ __name(() => run(inspect), "copyOptions"),
-    back: /* @__PURE__ */ __name(() => review ? run(list) : navigate(parent), "back"),
-    paginate: /* @__PURE__ */ __name((offset) => run(async () => {
-      page += offset;
-      await list();
-    }), "paginate"),
+    // The options change what the review shows, so the review is made again with them; if they cannot be used, the ones
+    // the review was made with come back.
+    options: /* @__PURE__ */ __name(() => run(async () => {
+      const previous = applied;
+      try {
+        const response = await request(scope, fields("review"));
+        await paint(response.html);
+        applyReview(response);
+      } catch (error) {
+        setOptions(previous);
+        throw error;
+      }
+    }, { mode: "reload", shape: "review" }), "options"),
+    reviewBack: /* @__PURE__ */ __name(() => run(list, { load: true, mode: "fresh" }), "reviewBack"),
+    crumb: /* @__PURE__ */ __name((source) => navigate(source), "crumb"),
+    paginate: /* @__PURE__ */ __name((offset) => {
+      const target = Math.min(pageCount(total) - 1, Math.max(0, page + offset));
+      return target === page ? Promise.resolve() : goTo(target);
+    }, "paginate"),
+    // The tree and a search go on below what is shown: the skeleton of the next nodes where they will appear.
+    more: /* @__PURE__ */ __name((button) => run(async () => {
+      const requested = page + 1;
+      const placeholder = skeleton("browse", 3);
+      results.insertBefore(placeholder, button);
+      let response;
+      try {
+        response = await request(scope, { action: "list", path, page: requested, query, draftid: options()?.itemid || 0 });
+      } finally {
+        placeholder.remove();
+      }
+      const holder = document.createElement("div");
+      holder.innerHTML = response.html;
+      const nodes = [...holder.querySelector(".multipicker-items")?.children || []];
+      results.querySelector(":scope > .multipicker-items")?.append(...nodes);
+      page = requested;
+      pages = { previous: true, next: !!response.next };
+      registerChildren(results, path);
+      if (!response.next) {
+        button.remove();
+        nodes[0]?.querySelector(Selectors.check)?.focus();
+      }
+      announce(text(root, "shown", results.querySelectorAll(":scope > .multipicker-items > .multipicker-node").length));
+    }), "more"),
     review: /* @__PURE__ */ __name(() => run(async () => {
       const response = await request(scope, fields("review"));
-      results.innerHTML = response.html;
+      await paint(response.html);
       review = true;
-      approvedFile = response.file;
-      count = response.count || 0;
-      reviewChecks.clear();
-      reviewPaths.clear();
-      folderCounts = response.counts || {};
-    }), "review"),
+      applyReview(response);
+      element(Selectors.title).focus();
+      announce(text(root, "toimport", importable));
+    }, { mode: "reload", shape: "review" }), "review"),
     reviewToggle: /* @__PURE__ */ __name((button) => run(async () => {
       const node = button.closest(Selectors.reviewNode);
       const children = node.querySelector(Selectors.reviewChildren);
       if (!children.dataset.loaded) {
-        const response = await request(scope, {
-          action: "reviewchildren",
-          path: node.dataset.path || "/",
-          aliases: element(Selectors.copyMode).value === "reference" ? 1 : 0
-        });
+        children.hidden = false;
+        let response;
+        try {
+          response = await loadBranch(children, "review", null, () => request(scope, {
+            action: "reviewchildren",
+            path: node.dataset.path,
+            aliases: copyMode() === "reference" ? 1 : 0
+          }));
+        } catch (error) {
+          children.hidden = true;
+          throw error;
+        }
         children.innerHTML = response.html || "";
         children.dataset.loaded = "true";
-        children.hidden = false;
       } else {
         children.hidden = !children.hidden;
       }
       button.setAttribute("aria-expanded", String(!children.hidden));
-    }), "reviewToggle"),
+    }, { load: true }), "reviewToggle"),
     reviewPage: /* @__PURE__ */ __name((button) => run(async () => {
-      const response = await request(scope, {
+      const response = await loadBranch(button.parentElement, "review", button, () => request(scope, {
         action: "reviewchildren",
-        path: button.dataset.path || "/",
+        path: button.dataset.path,
         page: Number(button.dataset.multipickerReviewpage),
-        aliases: element(Selectors.copyMode).value === "reference" ? 1 : 0
-      });
+        aliases: copyMode() === "reference" ? 1 : 0
+      }));
       button.insertAdjacentHTML("beforebegin", response.html || "");
       button.remove();
-    }), "reviewPage"),
+    }, { load: true }), "reviewPage"),
     reviewCheck: /* @__PURE__ */ __name((check) => {
       if (check.matches(Selectors.reviewGroup)) {
-        const path2 = check.closest(Selectors.reviewNode).dataset.path || "/";
+        const reviewed = check.closest(Selectors.reviewNode).dataset.path || "/";
         reviewChecks.forEach((_state, key) => {
-          if ((reviewPaths.get(key) || key.slice(7)).startsWith(path2)) {
+          if ((reviewPaths.get(key) || key.slice(7)).startsWith(reviewed)) {
             reviewChecks.delete(key);
           }
         });
@@ -301,19 +592,37 @@ const createActions = /* @__PURE__ */ __name((root) => {
       reviewChecks.set(check.value, check.checked);
       sync();
     }, "reviewCheck"),
+    reviewSelectAll: /* @__PURE__ */ __name(() => {
+      reviewChecks.clear();
+      reviewChecks.set("folder:/", true);
+      sync();
+    }, "reviewSelectAll"),
+    reviewClear: /* @__PURE__ */ __name(() => {
+      reviewChecks.clear();
+      sync();
+    }, "reviewClear"),
     remove: /* @__PURE__ */ __name((sources = []) => run(async () => {
       const removed = sources.length ? sources : [...reviewChecks].filter(([, value]) => value).map(([key]) => key);
       const kept = sources.length ? [] : [...reviewChecks].filter(([, value]) => !value).map(([key]) => key);
       const response = await request(scope, { ...fields("review"), removed, kept });
-      results.innerHTML = response.html || "";
       excluded.clear();
       (response.excluded || []).forEach((source) => excluded.add(source));
-      count = response.count || 0;
-      folderCounts = response.counts || {};
+      if (response.count) {
+        await paint(response.html || "");
+        applyReview(response);
+        announce(text(root, "toimport", importable));
+        return;
+      }
       reviewChecks.clear();
       reviewPaths.clear();
-    }), "remove"),
-    import: /* @__PURE__ */ __name(() => run(async () => {
+      count = 0;
+      importable = 0;
+      selected.clear();
+      excluded.clear();
+      folderCounts = {};
+      await list();
+    }, { mode: "reload", shape: "review" }), "remove"),
+    "import": /* @__PURE__ */ __name(() => run(async () => {
       const response = await request(scope, fields("approve"));
       approvedFile = response.file;
       window.parent.M.core_filepicker.select_file(approvedFile);

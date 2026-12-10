@@ -245,6 +245,16 @@ jobs:
           npx tsc --project public/repository/multipicker/tsconfig.json
           npx grunt esm
 
+      # styles.css is generated from styles.scss and its partials by tools/build-styles.mjs, which takes the root of a Moodle
+      # checkout and, with --check, fails when styles.css is not what the SCSS produces or does not pass Moodle stylelint.
+      - name: Check generated component styles
+        if: ${{ !cancelled() && hashFiles('plugin/tools/build-styles.mjs') != '' }}
+        run: |
+          # Match the installed core's Node runtime, including legacy Node Sass bindings.
+          source "$NVM_DIR/nvm.sh"
+          nvm use "$(cat moodle/.nvmrc)"
+          node plugin/tools/build-styles.mjs moodle --check
+
       - name: PHPUnit tests
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci phpunit --fail-on-warning

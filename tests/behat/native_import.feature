@@ -22,8 +22,8 @@ Feature: Import a standalone Server files batch into a native folder
     When I press "Edit"
     And I open standalone MultiPicker
     And I select the standalone source directory contents
-    And I choose standalone file aliases
     And I review standalone MultiPicker files
+    And I choose standalone file aliases
     And I import standalone MultiPicker files
     And I press "Save changes"
     Then the standalone destination contains two aliases
