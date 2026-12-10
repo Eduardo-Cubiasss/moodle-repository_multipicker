@@ -1,7 +1,7 @@
-// This file is part of Moodle - https://moodle.org/
-// Moodle is free software under the GNU GPL v3 or later.
-
 /**
+ * This file is part of Moodle - https://moodle.org/
+ * Moodle is free software under the GNU GPL v3 or later.
+ *
  * Render browser and review state in the native file picker.
  * @module repository_multipicker/components/PickerView
  * @copyright 2026 Didactika.org

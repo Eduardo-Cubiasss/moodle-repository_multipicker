@@ -1,4 +1,7 @@
 import e from"./lib/selectors";import{createActions as s}from"./engine/actions";import{register as a}from"./components/PickerEvents";import{mount as i}from"./services/native";/**
+ * This file is part of Moodle - https://moodle.org/
+ * Moodle is free software under the GNU GPL v3 or later.
+ *
  * Chooser initialization.
  * @module repository_multipicker/Picker
  * @copyright 2026 Didactika.org

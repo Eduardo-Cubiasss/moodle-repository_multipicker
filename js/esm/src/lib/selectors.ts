@@ -1,13 +1,14 @@
-// This file is part of Moodle - https://moodle.org/
-// Moodle is free software under the GNU GPL v3 or later.
 /**
+ * This file is part of Moodle - https://moodle.org/
+ * Moodle is free software under the GNU GPL v3 or later.
+ *
  * Shared DOM contracts.
  * @module repository_multipicker/lib/selectors
  * @copyright 2026 Didactika.org
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-export default {
+const Selectors = {
     root: '[data-multipicker-root]', results: '[data-multipicker-results]', error: '[data-multipicker-error]',
     title: '[data-multipicker-title]', announce: '[data-multipicker-announce]',
     failure: '[data-multipicker-failure]', failureMessage: '[data-multipicker-failure-message]', retry: '[data-multipicker-retry]',
@@ -37,3 +38,5 @@ export default {
     crumb: '[data-multipicker-crumb]', skeleton: (shape: string) => `[data-multipicker-skeleton="${shape}"]`,
     unavailable: '[data-multipicker-state="unavailable"]',
 };
+
+export {Selectors as default};

@@ -1,6 +1,9 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 /**
+ * This file is part of Moodle - https://moodle.org/
+ * Moodle is free software under the GNU GPL v3 or later.
+ *
  * Chooser web services, with the templates of the shell rendered in the browser.
  * @module repository_multipicker/services/api
  * @copyright 2026 Didactika.org

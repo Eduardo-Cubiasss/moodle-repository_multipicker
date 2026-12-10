@@ -1,4 +1,7 @@
 import{pageCount as Me,paged as W,range as be,renderPicker as Le,text as z}from"../components/PickerView";import a from"../lib/selectors";import{request as g}from"../services/api";import{options as S}from"../services/native";/**
+ * This file is part of Moodle - https://moodle.org/
+ * Moodle is free software under the GNU GPL v3 or later.
+ *
  * Shared selection state, lazy directory trees and native draft imports.
  * @copyright 2026 Didactika.org
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>

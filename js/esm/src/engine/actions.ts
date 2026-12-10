@@ -1,7 +1,7 @@
-// This file is part of Moodle - https://moodle.org/
-// Moodle is free software under the GNU GPL v3 or later.
-
 /**
+ * This file is part of Moodle - https://moodle.org/
+ * Moodle is free software under the GNU GPL v3 or later.
+ *
  * Shared selection state, lazy directory trees and native draft imports.
  * @copyright 2026 Didactika.org
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
@@ -662,7 +662,8 @@ export const createActions = (root: HTMLElement) => {
             const response = await request(scope, fields('approve'));
             approvedFile = response.file;
             (window.parent as NativeWindow).M.core_filepicker.select_file(approvedFile!);
-            const confirmation = window.parent.document.querySelector<HTMLButtonElement>('.file-picker.fp-select .fp-select-confirm');
+            const confirmation = window.parent.document
+                .querySelector<HTMLButtonElement>('.file-picker.fp-select .fp-select-confirm');
             if (!confirmation) {
                 throw new Error(root.dataset.unavailable);
             }

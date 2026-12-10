@@ -1,7 +1,7 @@
-// This file is part of Moodle - https://moodle.org/
-// Moodle is free software under the GNU GPL v3 or later.
-
 /**
+ * This file is part of Moodle - https://moodle.org/
+ * Moodle is free software under the GNU GPL v3 or later.
+ *
  * Native filemanager options and embedded chooser presentation.
  * @copyright 2026 Didactika.org
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
@@ -21,6 +21,7 @@ export const mount = (root: HTMLElement): void => {
     const object = window.frameElement as HostObject | null;
     const host = object?.closest<HTMLElement>('.file-picker');
     if (object && host) {
-        parent.require(['repository_multipicker/local/picker_host'], (adapter: {mount(object: Element): void}) => adapter.mount(object));
+        parent.require(['repository_multipicker/local/picker_host'],
+            (adapter: {mount(object: Element): void}) => adapter.mount(object));
     }
 };
