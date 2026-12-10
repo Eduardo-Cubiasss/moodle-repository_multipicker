@@ -1,0 +1,39 @@
+---
+title: Instalación
+summary: Requisitos, cómo instalar el repositorio desde una release o desde Git, y cómo activarlo.
+order: 10
+---
+
+**Requisitos:** Moodle 5.3, y PHP 8.3 o la versión posterior que requiera. Para Moodle 4.0 a 5.2, use la rama `MOODLE_400_STABLE` y las releases `-m400`, que ofrecen las mismas funciones.
+
+| Moodle | Rama | Releases |
+|---|---|---|
+| 4.0 a 5.2 | `MOODLE_400_STABLE` | `X.Y.Z-m400` |
+| 5.3 | `main` | `X.Y.Z-m503` |
+
+<Tabs>
+  <TabItem label="Desde una release">
+    Descargue el ZIP de la última release `-m503` desde las [releases del repositorio](https://github.com/didactika/moodle-repository_multipicker/releases), vaya a **Administración del sitio > Extensiones > Instalar extensiones**, suba el archivo y siga las indicaciones.
+  </TabItem>
+  <TabItem label="Desde Git">
+```bash
+cd /path/to/moodle
+git clone https://github.com/didactika/moodle-repository_multipicker.git public/repository/multipicker
+php admin/cli/upgrade.php
+```
+  </TabItem>
+</Tabs>
+
+Como Moodle 5.3 sirve su código desde la carpeta `public`, el plugin va en `public/repository/multipicker`.
+
+## Active el repositorio
+
+Moodle instala los repositorios nuevos desactivados. Vaya a **Administración del sitio > Extensiones > Repositorios > Gestionar repositorios** y ponga **Archivos locales (selección múltiple)** en **Activado y visible**. El repositorio no tiene página de ajustes.
+
+No hace falta activar **Archivos locales**: el repositorio usa por sí mismo los mismos archivos y permisos.
+
+## Quién puede usarlo
+
+Los profesores con permiso de edición y los gestores pueden usar el repositorio en cuanto está activado, mediante la capacidad `repository/multipicker:view`. Cambie quién la tiene modificando los permisos de un rol en un curso o en una actividad. Qué archivos y carpetas puede seleccionar cada persona lo siguen decidiendo los permisos de archivos de Moodle, como en **Archivos locales**. [Permisos y límites](page:concepts/permissions-and-limits) explica las dos cosas.
+
+El siguiente paso es [importar sus primeros archivos](page:getting-started/quick-start).

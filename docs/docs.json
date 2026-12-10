@@ -1,0 +1,11 @@
+{
+  "kind": "plugin",
+  "slug": "repository-multipicker",
+  "title": { "en": "Server files multipicker", "es": "Archivos locales (selección múltiple)" },
+  "summary": {
+    "en": "Select several Server files and folders, review the result and import it into a file manager in one go.",
+    "es": "Seleccione varios archivos y carpetas de Archivos locales, revise el resultado e impórtelo a un gestor de archivos de una sola vez."
+  },
+  "directory": { "published": "auto", "url": null },
+  "translations": { "source": "l10n" }
+}

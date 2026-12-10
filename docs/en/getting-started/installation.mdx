@@ -1,0 +1,39 @@
+---
+title: Installation
+summary: Requirements, how to install the repository from a release or from Git, and how to enable it.
+order: 10
+---
+
+**Requirements:** Moodle 5.3, and PHP 8.3 or the newer version it requires. For Moodle 4.0 to 5.2, use the `MOODLE_400_STABLE` branch and the `-m400` releases, which bring the same features.
+
+| Moodle | Branch | Releases |
+|---|---|---|
+| 4.0 to 5.2 | `MOODLE_400_STABLE` | `X.Y.Z-m400` |
+| 5.3 | `main` | `X.Y.Z-m503` |
+
+<Tabs>
+  <TabItem label="From a release">
+    Download the ZIP of the latest `-m503` release from the [releases of the repository](https://github.com/didactika/moodle-repository_multipicker/releases), go to **Site administration > Plugins > Install plugins**, upload the file and follow the prompts.
+  </TabItem>
+  <TabItem label="From Git">
+```bash
+cd /path/to/moodle
+git clone https://github.com/didactika/moodle-repository_multipicker.git public/repository/multipicker
+php admin/cli/upgrade.php
+```
+  </TabItem>
+</Tabs>
+
+Since Moodle 5.3 serves its code from the `public` folder, the plugin goes in `public/repository/multipicker`.
+
+## Enable the repository
+
+Moodle installs a new repository disabled. Go to **Site administration > Plugins > Repositories > Manage repositories** and set **Server files multipicker** to **Enabled and visible**. The repository has no settings page.
+
+**Server files** does not need to be enabled: the repository uses the same files and permissions on its own.
+
+## Who can use it
+
+Editing teachers and managers can use the repository as soon as it is enabled, through the capability `repository/multipicker:view`. Change who has it with a role override in a course or an activity. Which files and folders each person can select is still decided by Moodle's own file permissions, as in **Server files**. [Permissions and limits](page:concepts/permissions-and-limits) explains both.
+
+The next step is to [import your first files](page:getting-started/quick-start).
