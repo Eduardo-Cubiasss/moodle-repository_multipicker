@@ -8,7 +8,7 @@ En un formulario con un gestor de archivos, seleccione **Agregar...** y elija **
 
 ## Moverse
 
-- **Abra una carpeta** con la flecha de su derecha, **Abrir carpeta**. Las actividades muestran su tipo en gris tras el nombre, por ejemplo *Carpeta*.
+- **Abra una carpeta** con la flecha de su derecha, **Abrir carpeta**. Bajo el nombre, en gris, una actividad muestra su tipo y cuántos archivos contiene, y también una carpeta dentro de una actividad, por ejemplo *Carpeta · 12 archivos*. El número llega un momento después de la página; los cursos y las categorías no lo muestran.
 - **Suba de nivel** con la ruta de arriba: cada carpeta por encima de la que está abierta es un botón que la abre.
 - **Pase de página** en las tarjetas y la lista, que muestran 30 archivos y carpetas cada vez. El paginador indica cuáles ve («31–60 de 75») y solo aparece cuando hay más de una página.
 
@@ -20,7 +20,7 @@ Las tres vistas muestran la misma carpeta y comparten la misma selección, así 
 |---|---|
 | **Tarjetas** | Ver muchos archivos y carpetas de un vistazo |
 | **Lista** | Leer nombres largos, con el tamaño, el autor y la licencia de cada archivo en su fila |
-| **Árbol** | Seleccionar en varias carpetas a la vez. Cada carpeta se abre en su sitio y solo se carga cuando usted la abre; una carpeta larga sigue con **Mostrar más** |
+| **Árbol** | Seleccionar en varias carpetas a la vez. Cada carpeta se abre en su sitio y solo se carga cuando usted la abre; una carpeta larga sigue con **Mostrar más**. Al pasar al árbol desde dentro de una carpeta, se ven las carpetas superiores, abiertas hasta ella |
 
 <Screenshot src="asset:chooser-tree.webp" alt="La vista de árbol del selector, con una carpeta abierta, una carpeta seleccionada en parte y el número de archivos seleccionados en la esquina de su icono" caption="El árbol abre las carpetas en su sitio. Una carpeta con archivos seleccionados lleva su número en el icono." />
 
@@ -29,7 +29,8 @@ Las tres vistas muestran la misma carpeta y comparten la misma selección, así 
 - **Marque un archivo o una carpeta**, o seleccione cualquier punto de su tarjeta o su fila. Una carpeta trae todos los archivos que contiene, subcarpetas incluidas.
 - **Deje fuera parte de una carpeta.** En el árbol, abra una carpeta marcada y desmarque lo que no quiera. La carpeta indica entonces que está seleccionada en parte.
 - **Seleccionar todos los archivos** selecciona todo lo que hay en la carpeta abierta, o en los resultados de la búsqueda, en todas las páginas y no solo en la que ve.
-- **Limpiar selección** la vacía.
+- **Limpiar selección**, la **×** al final de la barra, la vacía.
+- **Los archivos que ya están en el gestor de archivos**, con el mismo nombre y contenido, aparecen marcados en gris. No se pueden volver a seleccionar y **Seleccionar todos los archivos** los deja fuera.
 
 La barra sobre los archivos indica cuántos archivos hay seleccionados, contando los de las carpetas seleccionadas, y una carpeta con archivos seleccionados lleva su número en la esquina de su icono. La selección se conserva al abrir otras carpetas, pasar de página, cambiar de vista o buscar.
 
@@ -39,4 +40,4 @@ Escriba en **Buscar en Archivos locales**. La búsqueda empieza cuando deja de e
 
 ## Pasar a la revisión
 
-El botón de abajo, **Revisar _n_ archivos**, indica cuántos archivos produce su selección una vez expandida cada carpeta. Contar una selección grande puede llevar un momento; mientras tanto se ve un pequeño indicador de carga. Seleccione el botón para [revisar e importar](page:guides/review-and-import).
+El botón de abajo, **Revisar _n_ archivos**, indica cuántos archivos produce su selección una vez expandida cada carpeta. Contar una selección grande puede llevar un momento: lo que seleccionó se ve seleccionado al instante, mientras tanto la barra muestra un pequeño indicador de carga y puede seguir navegando y seleccionando. Si la selección supera un límite, el selector indica cuál y vuelve a la selección que tenía. Seleccione el botón para [revisar e importar](page:guides/review-and-import).

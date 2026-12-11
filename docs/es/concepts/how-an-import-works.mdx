@@ -10,7 +10,7 @@ Archivos locales (selección múltiple) no copia nada mientras usted navega y se
 
 <Steps>
 1. **Elegir.** Usted selecciona archivos y carpetas. Solo se carga la carpeta que abre, y el selector cuenta los archivos que produce su selección: una carpeta cuenta cada archivo que contiene, subcarpetas incluidas, que el gestor de archivos acepte.
-2. **Revisar.** El selector calcula cada archivo resultante y su ruta de destino, omite lo que ya está en el gestor de archivos y comprueba los conflictos y los límites. La revisión se rehace cada vez que cambia una opción o deja algo fuera.
+2. **Revisar.** El selector calcula cada archivo resultante y su ruta de destino, omite lo que ya está en el gestor de archivos y comprueba los conflictos y los límites. Lo que desmarca y el método de importación que da a los archivos marcados se muestran al instante; la revisión solo se rehace cuando cambia **Mantener carpetas**.
 3. **Importar.** La selección se calcula una vez más a partir de los archivos tal como están en ese momento y se compara con lo que usted revisó. Si algo cambió entretanto, la importación se rechaza y usted vuelve a revisar. Después, los archivos se escriben en el gestor de archivos en un solo paso: todos o ninguno.
 4. **Guardar.** Como con cualquier archivo que añada, los archivos se quedan en el borrador del formulario hasta que lo guarde. Cancelar el formulario los descarta.
 </Steps>
@@ -32,13 +32,13 @@ El campo de ruta de Moodle admite 255 caracteres. Cuando el nombre de una carpet
 ## Archivos que se omiten o se rechazan
 
 - **El mismo archivo dos veces.** Un archivo seleccionado por sí solo y dentro de una carpeta seleccionada se importa una vez.
-- **Ya está.** Un archivo que ya está en el destino, en la misma ruta y con el mismo contenido, se omite.
+- **Ya está.** Un archivo que el gestor de archivos ya tiene, con el mismo nombre y el mismo contenido, se omite, esté donde esté.
 - **Un conflicto.** Un archivo distinto en la misma ruta, o dos archivos seleccionados que irían a la misma ruta, detienen la revisión con un mensaje. Deje fuera uno de ellos, active **Mantener carpetas** o elija otro destino.
 - **Falta el contenido.** Un archivo cuyo contenido ya no está en el almacenamiento de archivos del sitio se marca con **Falta el contenido** en la revisión y se deja fuera; el resto se importa.
 
 ## Copias y enlaces
 
-Una **copia** es un archivo independiente: no cambia cuando cambia el original. Un **enlace** mantiene una referencia al original y sigue sus cambios. Como en **Archivos locales**, los enlaces solo se ofrecen cuando el gestor de archivos los acepta; si no, todos los archivos se copian. En ambos casos cada archivo conserva el autor, la licencia y el origen del original.
+Una **copia** es un archivo independiente: no cambia cuando cambia el original. Un **enlace** mantiene una referencia al original y sigue sus cambios. Como en **Archivos locales**, los enlaces solo se ofrecen cuando el gestor de archivos los acepta; si no, todos los archivos se copian. El método se elige en la revisión para los archivos marcados, así que una importación puede mezclar copias y enlaces. En ambos casos cada archivo conserva el autor, la licencia y el origen del original.
 
 ## Dónde funciona el repositorio
 

@@ -12,7 +12,7 @@ Archivos locales (selección múltiple) es un plugin de repositorio. `lib.php` c
 |---|---|
 | `lib.php` | El repositorio: abre el selector en un gestor de archivos, funciona como Archivos locales en el resto de casos y copia un lote aprobado en el borrador (`copy_to_area`) |
 | `browser.php` | La página incrustada del selector |
-| `classes/external/` | Las cuatro funciones del servicio web, una clase cada una, sobre la base común `api` |
+| `classes/external/` | Las cinco funciones del servicio web, una clase cada una, sobre la base común `api` |
 | `classes/local/browser.php` | El ámbito de un selector, la comprobación de cada origen, los límites de una importación y la importación misma (`apply`) |
 | `classes/local/source_listing.php`, `source_tree.php` | Una página de una carpeta, y la expansión de una selección en archivos |
 | `classes/local/review_builder.php`, `destination_path.php` | Las rutas de destino, los duplicados, los conflictos y los límites del gestor de archivos |

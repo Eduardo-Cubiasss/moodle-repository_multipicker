@@ -1,10 +1,10 @@
 ---
 title: Revisar e importar
-summary: Compruebe los archivos que se crearán, elija cómo se importan, deje fuera lo que no quiera e importe.
+summary: Compruebe los archivos que se crearán, desmarque lo que no quiera, elija cómo se importa cada archivo e importe.
 order: 31
 ---
 
-Tras **Revisar _n_ archivos**, el selector muestra el segundo paso, **Revisar la importación**: cada archivo que produce su selección, en la ruta que tendrá en el gestor de archivos. Se importarán todos los archivos de esta lista.
+Tras **Revisar _n_ archivos**, el selector muestra el segundo paso, **Revisar la importación**: cada archivo que produce su selección, en la ruta que tendrá en el gestor de archivos. Todas las filas empiezan marcadas, y se importarán todos los archivos marcados.
 
 <Screenshot src="asset:review.webp" alt="El paso de revisión, con el método de importación, la opción Mantener carpetas, las carpetas y archivos que se crearán y el botón para importar 9 archivos" caption="La revisión muestra el destino: primero las carpetas y luego los archivos, cada carpeta con el número de archivos que contiene." />
 
@@ -12,32 +12,33 @@ Tras **Revisar _n_ archivos**, el selector muestra el segundo paso, **Revisar la
 
 | Opción | Qué hace |
 |---|---|
-| **Método de importación** | **Hacer una copia de cada archivo** o **Crear un enlace a cada archivo**. Los enlaces solo se ofrecen cuando el gestor de archivos los acepta; si no, los archivos se copian y la opción no se muestra |
+| **Método de importación** | **Hacer una copia de cada archivo** o **Crear un enlace a cada archivo**. El método que elige se aplica a los archivos marcados; los desmarcados conservan el suyo. Cada archivo muestra el suyo, **Copia** o **Enlace**, y cuando los archivos marcados no comparten uno, no aparece ninguna opción seleccionada. Los enlaces solo se ofrecen cuando el gestor de archivos los acepta; si no, los archivos se copian y la opción no se muestra |
 | **Mantener carpetas** | Activado, las carpetas seleccionadas y sus subcarpetas se crean dentro del destino. Desactivado, cada archivo va directamente al destino. Al principio está activado |
 
-Cada cambio rehace la revisión, de modo que la lista siempre muestra lo que hará la importación. [Cómo funciona una importación](page:concepts/how-an-import-works#adónde-va-cada-archivo) muestra adónde va cada archivo con cada opción.
+Para dar un método solo a algunos archivos, desmarque los demás, elija el método y vuelva a marcarlo todo con **Seleccionar todos los archivos** antes de importar: una importación puede mezclar copias y enlaces.
+
+Cambiar **Mantener carpetas** rehace la revisión, de modo que la lista muestra adónde va cada archivo; antes, lo que había desmarcado sale de la selección. [Cómo funciona una importación](page:concepts/how-an-import-works#adónde-va-cada-archivo) muestra adónde va cada archivo con cada opción.
 
 ## Dejar fuera archivos y carpetas
 
-- **Un archivo o una carpeta:** seleccione el icono de quitar de su fila.
-- **Varios:** marque sus filas, o use **Seleccionar todos los archivos**, y elija **Quitar de la importación**.
+Desmarque las filas de lo que quiera dejar fuera. Desmarcar una carpeta deja fuera todo lo que contiene, también las carpetas que no ha abierto. Una carpeta marcada solo en parte muestra un guion; marcarla recupera todo lo que contiene. **Seleccionar todos los archivos** vuelve a marcar todas las filas.
 
-Quitar una carpeta quita todo lo que contiene, también las carpetas que no ha abierto. La cifra del botón **Importar** baja con cada cosa que quita.
+La cifra del botón **Importar** es siempre el número de archivos marcados que se importarán. Sin nada marcado, no se puede seleccionar.
 
 Las carpetas de la revisión empiezan plegadas. Abra una para ver lo que contiene; una carpeta larga sigue con **Mostrar más**, de 30 en 30 filas. Los números de archivos son siempre los de toda la selección, también dentro de las carpetas que no ha abierto.
 
 ## Archivos que no se importarán
 
 - Un archivo cuyo contenido falta en el almacenamiento de archivos del sitio se marca con **Falta el contenido**, y un mensaje sobre la lista indica cuántos hay. Estos archivos se omiten; el resto se importa.
-- Un archivo que ya está en el gestor de archivos, en la misma ruta y con el mismo contenido, no aparece en la lista: no hay nada que importar.
+- Un archivo que ya está en el gestor de archivos, con el mismo nombre y el mismo contenido, no aparece en la lista, esté donde esté: no hay nada que importar.
 
 Si un archivo entra en conflicto con otro, o la selección supera un límite del gestor de archivos, la revisión muestra un mensaje que nombra el archivo o el límite. [Solución de problemas](page:guides/troubleshooting) los recoge.
 
 ## Importar
 
-Seleccione **Importar _n_ archivos**. El selector de archivos se cierra y los archivos aparecen en el gestor de archivos, en la carpeta que estaba abierta. Seleccione **Guardar cambios** en el formulario para conservarlos; cancelar el formulario los descarta, como con cualquier archivo que añada.
+Seleccione **Importar _n_ archivos**. Solo se importan los archivos marcados, cada uno con su método. El selector de archivos se cierra y los archivos aparecen en el gestor de archivos, en la carpeta que estaba abierta. Seleccione **Guardar cambios** en el formulario para conservarlos; cancelar el formulario los descarta, como con cualquier archivo que añada.
 
-Para cambiar la selección, seleccione **Volver a la selección**. Su selección se conserva, sin lo que ha quitado.
+Para cambiar la selección, seleccione **Volver a la selección**. Su selección se conserva, sin lo que ha desmarcado, y cada archivo conserva el método que le dio.
 
 > [!NOTE]
 > La importación vuelve a comprobar la selección con los archivos tal como están en ese momento. Si algo cambió desde la revisión, por ejemplo se borró un archivo o terminó su acceso a un curso, la importación se rechaza. Abra de nuevo el repositorio y revise la selección.

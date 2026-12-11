@@ -10,7 +10,7 @@ Server files multipicker does not copy anything while you browse and select. The
 
 <Steps>
 1. **Choose.** You select files and folders. Only the folder you open is loaded, and the chooser counts the files your selection produces: a folder counts every file inside it, subfolders included, that the file manager accepts.
-2. **Review.** The chooser works out every resulting file and its destination path, skips what is already in the file manager, and checks the conflicts and the limits. The review is made again each time you change an option or leave something out.
+2. **Review.** The chooser works out every resulting file and its destination path, skips what is already in the file manager, and checks the conflicts and the limits. What you uncheck and the import method you give the checked files are shown at once; the review is made again only when you change **Keep folders**.
 3. **Import.** The selection is worked out once more from the files as they are now, and compared with what you reviewed. If anything changed in between, the import is refused and you review again. The files are then written into the file manager in one step: all of them or none.
 4. **Save.** As with any file you add, the files stay in the draft of the form until you save it. Cancelling the form discards them.
 </Steps>
@@ -32,13 +32,13 @@ The path field of Moodle holds 255 characters. When a folder name is too long fo
 ## Files that are skipped or refused
 
 - **The same file twice.** A file selected on its own and inside a selected folder is imported once.
-- **Already there.** A file that is already in the destination, at the same path and with the same content, is skipped.
+- **Already there.** A file that the file manager already holds, with the same name and the same content, is skipped, wherever it is.
 - **A conflict.** A different file at the same path, or two selected files that would land on the same path, stops the review with a message. Leave one of them out, turn on **Keep folders** or choose another destination.
 - **Content missing.** A file whose content is no longer in the file storage of the site is marked **Content missing** in the review and left out; the other files are imported.
 
 ## Copies and aliases
 
-A **copy** is an independent file: it does not change when the original changes. An **alias** keeps a reference to the original and follows its changes. As in **Server files**, aliases are offered only when the file manager accepts them; otherwise every file is copied. In both cases each file keeps the author, the licence and the source of the original.
+A **copy** is an independent file: it does not change when the original changes. An **alias** keeps a reference to the original and follows its changes. As in **Server files**, aliases are offered only when the file manager accepts them; otherwise every file is copied. The method is chosen in the review for the checked files, so one import can mix copies and aliases. In both cases each file keeps the author, the licence and the source of the original.
 
 ## Where the repository works
 

@@ -1,10 +1,10 @@
 ---
 title: Review and import
-summary: Check the files that will be created, choose how they are imported, leave out what you do not want and import.
+summary: Check the files that will be created, uncheck what you do not want, choose how each file is imported and import.
 order: 31
 ---
 
-After **Review _n_ files**, the chooser shows the second step, **Review the import**: every file your selection produces, at the path it will have in the file manager. Every file listed here will be imported.
+After **Review _n_ files**, the chooser shows the second step, **Review the import**: every file your selection produces, at the path it will have in the file manager. Every row starts checked, and every checked file will be imported.
 
 <Screenshot src="asset:review.webp" alt="The review step, with the import method, the Keep folders option, the folders and files that will be created and the Import 9 files button" caption="The review shows the destination: folders first, then files, each folder with the number of files it holds." />
 
@@ -12,32 +12,33 @@ After **Review _n_ files**, the chooser shows the second step, **Review the impo
 
 | Option | What it does |
 |---|---|
-| **Import method** | **Make a copy of each file**, or **Create an alias of each file**. Aliases are offered only when the file manager accepts them; otherwise the files are copied and the option is not shown |
+| **Import method** | **Make a copy of each file**, or **Create an alias of each file**. The method you choose goes to the checked files; the unchecked ones keep theirs. Each file shows its own, **Copy** or **Alias**, and when the checked files do not share one, neither option is selected. Aliases are offered only when the file manager accepts them; otherwise the files are copied and the option is not shown |
 | **Keep folders** | On, the selected folders and their subfolders are created under the destination. Off, every file goes directly into the destination. It is on at first |
 
-Each change makes the review again, so the list always shows what the import will do. [How an import works](page:concepts/how-an-import-works#where-each-file-goes) shows where each file goes with each choice.
+To give a method to only some files, uncheck the others, choose the method, and check everything again with **Select all files** before importing: one import can mix copies and aliases.
+
+Changing **Keep folders** makes the review again, so the list shows where each file goes; what you had unchecked leaves the selection first. [How an import works](page:concepts/how-an-import-works#where-each-file-goes) shows where each file goes with each choice.
 
 ## Leave out files and folders
 
-- **One file or folder:** select the remove icon on its row.
-- **Several:** tick their rows, or use **Select all files**, and choose **Remove from import**.
+Uncheck the rows of what you want to leave out. Unchecking a folder leaves out everything in it, also the folders you have not opened. A folder that is only partly checked shows a dash; checking it brings back everything it holds. **Select all files** checks every row again.
 
-Removing a folder removes everything in it, also the folders you have not opened. The count of the **Import** button goes down with each removal.
+The count of the **Import** button is always the number of checked files that will be imported. With nothing checked, it cannot be selected.
 
 The folders of the review start collapsed. Open one to see what it holds; a long folder goes on with **Show more**, 30 rows at a time. The numbers of files are always those of the whole selection, also inside the folders you have not opened.
 
 ## Files that will not be imported
 
 - A file whose content is missing from the file storage of the site is marked **Content missing**, and a message above the list says how many there are. These files are skipped; the others are imported.
-- A file that is already in the file manager, at the same path and with the same content, is not listed: there is nothing to import.
+- A file that is already in the file manager, with the same name and the same content, is not listed, wherever it is: there is nothing to import.
 
 If a file conflicts with another, or the selection goes beyond a limit of the file manager, the review shows a message that names the file or the limit. [Troubleshooting](page:guides/troubleshooting) lists them.
 
 ## Import
 
-Select **Import _n_ files**. The file picker closes and the files appear in the file manager, in the folder that was open. **Save changes** in the form to keep them; cancelling the form discards them, as with any file you add.
+Select **Import _n_ files**. Only the checked files are imported, each with its method. The file picker closes and the files appear in the file manager, in the folder that was open. **Save changes** in the form to keep them; cancelling the form discards them, as with any file you add.
 
-To change the selection instead, select **Back to selection**. Your selection is kept, without what you removed.
+To change the selection instead, select **Back to selection**. Your selection is kept, without what you unchecked, and each file keeps the method you gave it.
 
 > [!NOTE]
 > The import checks the selection again against the files as they are at that moment. If something changed since the review, for example a file was deleted or your access to a course ended, the import is refused. Open the repository again and review the selection.
