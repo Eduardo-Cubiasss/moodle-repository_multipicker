@@ -24,7 +24,7 @@ The repository uses the same accessible files, directories and search as Server 
 - Select files and recursive folders together, including results from other pages.
 - Search without losing the selection, and clear the search independently.
 - Keep the source folders or place the resulting files in the current destination directory.
-- Copy files or create aliases when the owning control supports references.
+- Copy files or create aliases, file by file, when the owning control supports references.
 - Review the resulting paths before importing; existing identical files are skipped and conflicting paths are reported.
 - Preserve the source author and licence, and respect the owning form’s file types, file count and storage limits.
 
@@ -50,7 +50,7 @@ Enable **Server files multipicker** under **Site administration → Plugins → 
 1. Open **Add files** in the activity’s filemanager and choose **Server files multipicker**.
 2. Browse or search, and use cards, list or tree to select the files and folders you need.
 3. Choose **Review** (the button says how many files the selection produces).
-4. In the review, choose the import method and whether to keep folders, as the Server files picker offers them for a single file. The review is made again with each change. Leave out any files you do not want, then choose **Import**.
+4. In the review, every row starts checked and every checked file is imported. Uncheck what you do not want, choose whether to keep folders and, as the Server files picker offers it for a single file, the import method, which goes to the checked files. Then choose **Import**.
 5. Save the owning Moodle form normally. Cancelling that form follows Moodle’s normal draft-file behavior.
 
 ## Configuration
@@ -63,11 +63,11 @@ The **repository/multipicker:view** capability permits use of the chooser. Editi
 
 Destination limits come from the owning filemanager. A folder that would exceed those limits is rejected before import. Aliases remain linked to their original source and are offered only when the control permits references.
 
-Folder badges count the resulting selected files. The tree opens directories on demand and shares the same selection as cards and list. Folder preservation also retains the source-relative path of individually selected files; disable it to copy directly into the destination path.
+Folder badges count the resulting selected files. The tree opens directories on demand and shares the same selection as cards and list. Switching to the tree from inside a folder shows the folders above it, opened down to that folder, and switching back shows that folder again. The pages already listed are kept while the chooser is open, so going back to a folder or changing the view does not ask the server again. Folder preservation also retains the source-relative path of individually selected files; disable it to copy directly into the destination path.
 
 ## Large selections and long paths
 
-Select all files includes all accessible results in the current directory or search, on every page. Review starts with collapsed folders and loads their direct children on demand, 30 rows at a time. File counts cover the whole selection, and folder removal includes unopened descendants. Individual files and folders also have a remove icon.
+Select all files includes all accessible results in the current directory or search, on every page. Files the file manager already holds, with the same name and content, are shown ticked in grey: they cannot be selected, Select all files leaves them out and a selected folder does not import them again. Review starts with collapsed folders and loads their direct children on demand, 30 rows at a time. File counts cover the whole selection, and unchecking a folder includes unopened descendants. Rows are left out by unchecking them; the Import button counts the checked files without asking the server.
 
 The chooser respects native destination limits and bounds traversal to 500 selected roots, 10,000 visited nodes and 5,000 resulting files. Long source folder names are abbreviated consistently to fit Moodle's native destination path field. Very deep tails may be grouped under one abbreviated directory; filenames, content and source metadata are preserved. Approval and import always recheck live sources and the destination.
 
@@ -91,13 +91,14 @@ The chooser follows the [Didactika design system](https://moodle-design.didactik
 - **Segmented control** for the cards, list and tree views, with Moodle icons of the same weight; the chosen view is tinted.
 - **Breadcrumb** for the open folder, with the full route as its title. It is the way up: each folder above the open one is a button that opens it.
 - **Pager** of the cards and the list: the range ("31–60 of 75") and the previous and next arrows, 30 files and folders per page. It appears only when there is more than one page. The tree and search results go on with **Show more** instead, like the branches of the tree, because a search of Server files has no total.
-- **Bulk selection bar** with the count and the Select all files and Clear selection buttons. Cards, rows and branches show rest, pointer, chosen, partly chosen and keyboard focus differently; a folder with chosen files carries their number on the corner of its icon.
-- **Import options** set out as Moodle's Server files picker sets out the options of a file.
-- **Badges and icon tiles** for kinds and states, always with text or an accessible name as well as colour. An activity shows its type (Folder) in grey italics right after its name; the breadcrumb shows only the names.
+- **Bulk selection bar** with the count and, at its end and always together, Select all files and the icon button that clears the selection; on a phone they go under the count, at its start. All the cards of a page are as tall as the tallest one. Cards, rows and branches show rest, pointer, chosen, partly chosen and keyboard focus differently; a folder with chosen files carries their number on the corner of its icon.
+- **Import options** set out as Moodle's Server files picker sets out the options of a file. The import method goes to the checked rows and each file shows its own; when the checked files mix methods, neither is selected.
+- **Review list** that scrolls as one section under the title, with the bar of Select all files held at its top and the foot always in view. Every row starts checked, keeps the same margin on both sides and ends with the chevron of a folder; a partly checked folder shows a dash. On a phone, Import follows Back to selection at the start of the foot.
+- **Badges and icon tiles** for kinds and states, always with text or an accessible name as well as colour. An activity shows its type (Folder) in grey under its name, and an activity or a folder inside one also the files it holds, counted once the page is on show (courses and categories are not counted); the breadcrumb shows only the names.
 - **States**:
   - Skeletons in the shape of the content.
   - Reloads dim first and show a skeleton only after 300 ms.
-  - A selection that takes longer than 300 ms to count shows a small spinner where it was started: in **Select all**, or in the count of the selection.
+  - A change of the selection shows at once and is counted without holding the chooser; when the count takes longer than 300 ms, a small spinner shows in the count of the selection. A change past a limit goes back to the last counted selection. **Select all** shows its own spinner only while it collects the results of a search.
   - Empty states for an empty folder, a search without results, and a selection that is no longer available.
   - Load errors take the place of the content and offer **Try again**.
 

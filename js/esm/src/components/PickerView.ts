@@ -20,10 +20,21 @@ export interface PickerViewState {
     folderCounts: Record<string, number>;
     reviewChecks: Map<string, boolean>;
     reviewPaths: Map<string, string>;
+    /** The files each unchecked or checked again row of the review holds, to say what Import brings in. */
+    reviewFiles: Map<string, number>;
+    /** The methods chosen in the review and not yet sent, by review rule: copy, reference, or retained. */
+    reviewTypes: Map<string, string>;
+    /** The import method of the selection, and the sources imported with the other one. */
+    copymode: string;
+    switched: Set<string>;
+    /** The aliases of the whole review. */
+    reviewAliases: number;
     count: number;
     importable: number;
     review: boolean;
     busy: boolean;
+    /** Whether a change of the selection is being counted. */
+    counting: boolean;
     listing: boolean;
     query: string;
     page: number;
@@ -39,6 +50,36 @@ export interface PickerViewState {
  */
 export const text = (root: HTMLElement, key: string, value: string | number): string =>
     root.dataset[key]!.replace('{$a}', String(value));
+
+/**
+ * A number of things in words: none, one or many, from the strings of the shell.
+ * @param root The embedded picker root.
+ * @param kind Data attributes of the shell that hold the strings, without "none", "one" or "many".
+ * @param value Number.
+ * @returns Text.
+ */
+export const label = (root: HTMLElement, kind: string, value: number): string => {
+    if (value === 1) {
+        return root.dataset[kind + 'one']!;
+    }
+    return value ? text(root, kind + 'many', value) : root.dataset[kind + 'none']!;
+};
+
+/**
+ * Write the files inside the folders on show that are counted; a folder not counted keeps no number.
+ * @param root The embedded picker root.
+ * @param container Nodes to write.
+ * @param totals Files inside the folders counted, by encoded source.
+ */
+export const renderFileTotals = (root: HTMLElement, container: HTMLElement, totals: Map<string, number>): void => {
+    container.querySelectorAll<HTMLElement>(Selectors.files).forEach(files => {
+        const total = totals.get(files.dataset.multipickerFiles!);
+        const value = total === undefined ? '' : label(root, 'filecount', total);
+        if (files.textContent !== value) {
+            files.textContent = value;
+        }
+    });
+};
 
 /**
  * Whether a view pages: the cards and the list are paged; the tree and a search go on with Show more, as the branches of the
@@ -73,16 +114,32 @@ export const range = (root: HTMLElement, key: string, page: number, total: numbe
  * @param root The embedded picker root.
  * @param state Current selection and review state.
  */
-export const renderPicker = (root: HTMLElement, state: PickerViewState): void => {
-    const {selected, excluded, parents, folderCounts, reviewChecks, reviewPaths, count, importable, review, busy, listing,
-        query, page, total} = state;
-    const element = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
-    const label = (kind: string, value: number) => {
-        if (value === 1) {
-            return root.dataset[kind + 'one']!;
+/**
+ * The value of the most specific review rule of a map that covers a row: its own, or that of the deepest folder above it.
+ * @param rules Review rules and their values.
+ * @param key File node, or "folder:" and a destination folder.
+ * @param path Destination folder of the row.
+ * @returns The value, if a rule covers the row.
+ */
+export const ruleFor = <T>(rules: Map<string, T>, key: string, path: string): T | undefined => {
+    if (rules.has(key)) {
+        return rules.get(key);
+    }
+    let value: T | undefined;
+    let length = -1;
+    rules.forEach((rule, other) => {
+        if (other.startsWith('folder:') && path.startsWith(other.slice(7)) && other.length > length) {
+            value = rule;
+            length = other.length;
         }
-        return value ? text(root, kind + 'many', value) : root.dataset[kind + 'none']!;
-    };
+    });
+    return value;
+};
+
+export const renderPicker = (root: HTMLElement, state: PickerViewState): void => {
+    const {selected, excluded, parents, folderCounts, reviewChecks, reviewPaths, reviewFiles, reviewTypes, copymode, switched,
+        reviewAliases, count, importable, review, busy, counting, listing, query, page, total} = state;
+    const element = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
     // Text is written only when it changes, so a control that has the focus is not read again for nothing.
     const write = (selector: string, value: string) => {
         const target = element(selector);
@@ -129,10 +186,12 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
         element<HTMLButtonElement>(Selectors.previous).disabled = busy || page === 0;
         element<HTMLButtonElement>(Selectors.next).disabled = busy || page >= pageCount(total) - 1;
     };
+    // A file the file manager already holds stays chosen and out of reach.
     root.querySelectorAll<HTMLInputElement>(Selectors.check).forEach(check => {
-        check.checked = isSelected(check.value);
+        const imported = check.matches(Selectors.imported);
+        check.checked = imported || isSelected(check.value);
         check.indeterminate = false;
-        check.disabled = busy;
+        check.disabled = imported || busy;
     });
     // Derive visible directory state without fetching unopened descendants.
     [...root.querySelectorAll<HTMLElement>(Selectors.node)].reverse().forEach(node => {
@@ -141,11 +200,15 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
         if (!children || !check) {
             return;
         }
-        const files = [...children.querySelectorAll<HTMLInputElement>(Selectors.check)];
+        const files = [...children.querySelectorAll<HTMLInputElement>(Selectors.check)]
+            .filter(file => !file.matches(Selectors.imported));
         const any = files.some(file => file.checked || file.indeterminate);
         const all = files.length > 0 && files.every(file => file.checked && !file.indeterminate);
-        check.indeterminate = children.dataset.complete === 'true'
-            ? any && !all : !check.checked && (folderCounts[check.value] || 0) > 0;
+        // A folder whose files are not all on show is partly chosen when one on show differs from it, or, when it is not
+        // chosen, when the count finds chosen files in it.
+        const partial = check.checked ? files.some(file => !file.checked || file.indeterminate)
+            : any || (folderCounts[check.value] || 0) > 0;
+        check.indeterminate = children.dataset.complete === 'true' ? any && !all : partial;
         if (children.dataset.complete === 'true') {
             check.checked = all;
         }
@@ -155,7 +218,7 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
         const card = check.closest<HTMLElement>(Selectors.card)!;
         if (check.indeterminate) {
             card.dataset.selected = 'mixed';
-        } else if (check.checked) {
+        } else if (check.checked && !check.matches(Selectors.imported)) {
             card.dataset.selected = 'true';
         } else {
             delete card.dataset.selected;
@@ -164,15 +227,42 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
     root.dataset.step = review ? 'review' : 'choose';
     write(Selectors.title, root.dataset[review ? 'reviewtitle' : 'choosetitle']!);
     write(Selectors.count, String(count));
-    element(Selectors.selectionBar).classList.toggle('table-toolbar-selection', count > 0);
-    element(Selectors.clear).classList.toggle('invisible', !selected.size && !excluded.size);
-    write(Selectors.review, label('review', count));
-    element<HTMLButtonElement>(Selectors.review).disabled = !count || busy;
+    // While a change is counted, the count on show is not final yet.
+    if (counting) {
+        element(Selectors.selectionStatus).setAttribute('aria-busy', 'true');
+    } else {
+        element(Selectors.selectionStatus).removeAttribute('aria-busy');
+    }
+    element(Selectors.selectionBar).classList.toggle('table-toolbar-selection', count > 0 || (counting && selected.size > 0));
+    element(Selectors.clear).hidden = !selected.size && !excluded.size;
+    write(Selectors.review, label(root, 'review', count));
+    // A selection is reviewed once it is counted.
+    element<HTMLButtonElement>(Selectors.review).disabled = !count || busy || counting;
     element<HTMLButtonElement>(Selectors.review).hidden = review;
-    write(Selectors.import, label('import', importable));
+    // The files Import brings in: those of the review less those of the unchecked rows. Each row carries the files it holds,
+    // so a change of the checks asks the server nothing. A row checked again inside an unchecked folder brings its files
+    // back; the nearest unchecked or checked folder above a row says what it changes.
+    let importing = importable;
+    reviewChecks.forEach((left, key) => {
+        const path = reviewPaths.get(key) ?? key.slice(7);
+        let above = false;
+        let length = -1;
+        reviewChecks.forEach((value, other) => {
+            if (other !== key && other.startsWith('folder:') && path.startsWith(other.slice(7)) && other.length > length) {
+                above = value;
+                length = other.length;
+            }
+        });
+        if (left !== above) {
+            importing += (left ? -1 : 1) * (reviewFiles.get(key) || 0);
+        }
+    });
+    importing = Math.max(0, importing);
+    write(Selectors.import, label(root, 'import', importing));
     element<HTMLButtonElement>(Selectors.import).hidden = !review;
-    // Files with missing content are reviewed but skipped, so they alone cannot be imported.
-    element<HTMLButtonElement>(Selectors.import).disabled = busy || !importable;
+    // Files with missing content are reviewed but skipped, so they alone cannot be imported; nor can a review whose rows are
+    // all unchecked.
+    element<HTMLButtonElement>(Selectors.import).disabled = busy || !importing;
     element<HTMLButtonElement>(Selectors.reviewBack).hidden = !review;
     element<HTMLButtonElement>(Selectors.reviewBack).disabled = busy;
     element(Selectors.selectionActions).hidden = review;
@@ -186,24 +276,100 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
     element<HTMLButtonElement>(Selectors.clear).disabled = busy;
     element(Selectors.clearSearch).hidden = !query;
     element(Selectors.reviewActions).hidden = !review;
-    element<HTMLButtonElement>(Selectors.remove).disabled = busy || ![...reviewChecks.values()].some(Boolean);
     root.querySelectorAll<HTMLInputElement>(Selectors.copyMode + ',' + Selectors.preserve).forEach(control => {
         control.disabled = busy;
     });
     root.querySelectorAll<HTMLInputElement>(Selectors.reviewCheck).forEach(check => {
         const path = check.closest<HTMLElement>(Selectors.reviewNode)!.dataset.path || '/';
         reviewPaths.set(check.value, path);
-        check.checked = !!reviewedState(check);
+        // A row is checked while it stays in the import. A partly checked folder is unchecked underneath, so selecting it
+        // brings back everything it holds.
+        const left = !!reviewedState(check);
+        check.checked = !left;
         check.indeterminate = false;
         if (check.matches(Selectors.reviewGroup)) {
             reviewChecks.forEach((value, key) => {
-                if (key !== check.value && (reviewPaths.get(key) || key.slice(7)).startsWith(path)
-                        && value !== check.checked) {
+                if (key !== check.value && (reviewPaths.get(key) || key.slice(7)).startsWith(path) && value !== left) {
                     check.indeterminate = true;
+                    check.checked = false;
                 }
             });
         }
     });
+    // A folder whose rows are all on show is checked when all of them are, and partly checked when only some are, so a folder
+    // never looks left out while what it holds is.
+    [...root.querySelectorAll<HTMLInputElement>(Selectors.reviewCheck + Selectors.reviewGroup)].reverse().forEach(check => {
+        const children = check.closest<HTMLElement>(Selectors.reviewNode)!
+            .querySelector<HTMLElement>(':scope > ' + Selectors.reviewChildren);
+        if (!children?.dataset.loaded || children.querySelector(Selectors.reviewPage)) {
+            return;
+        }
+        const rows = [...children.querySelectorAll<HTMLInputElement>(Selectors.reviewCheck)];
+        if (rows.length) {
+            const all = rows.every(row => row.checked && !row.indeterminate);
+            check.checked = all;
+            check.indeterminate = !all && rows.some(row => row.checked || row.indeterminate);
+        }
+    });
+    // The import method of a file of the review: the one chosen for it, or the one it was reviewed with.
+    const methodOf = (key: string, path: string) => {
+        const rule = ruleFor(reviewTypes, key, path);
+        if (rule && rule !== 'retained') {
+            return rule;
+        }
+        return (copymode === 'reference') !== switched.has(key) ? 'reference' : 'copy';
+    };
+    // Each file shows its import method, and the method of the options is that of the checked files when they share one.
+    root.querySelectorAll<HTMLElement>(Selectors.reviewNode + '[data-kind="file"]').forEach(node => {
+        const method = methodOf(node.querySelector<HTMLInputElement>(Selectors.reviewCheck)!.value, node.dataset.path || '/');
+        node.querySelectorAll<HTMLElement>(Selectors.method).forEach(chip => {
+            chip.hidden = chip.dataset.multipickerMethod !== method;
+        });
+    });
+    if (review) {
+        // The methods of the checked files: those of the rows on show, and those of the folders not open and the rows not yet
+        // listed, from the aliases the server says each holds. Files not on show take the method chosen above them, or keep
+        // the one they were reviewed with.
+        const methods = new Set<string>();
+        const unseen = (rule: string | undefined, files: number, aliases: number) => {
+            if (rule && rule !== 'retained') {
+                methods.add(rule);
+                return;
+            }
+            if (aliases > 0) {
+                methods.add('reference');
+            }
+            if (files - aliases > 0) {
+                methods.add('copy');
+            }
+        };
+        const walk = (container: HTMLElement) => {
+            container.querySelectorAll<HTMLElement>(':scope > ul > ' + Selectors.reviewNode).forEach(node => {
+                const check = node.querySelector<HTMLInputElement>(`:scope > ${Selectors.reviewRow} ${Selectors.reviewCheck}`)!;
+                const path = node.dataset.path || '/';
+                const files = Number(node.dataset.files || 0) - Number(node.dataset.missing || 0);
+                if ((!check.checked && !check.indeterminate) || files <= 0) {
+                    return;
+                }
+                const children = node.querySelector<HTMLElement>(':scope > ' + Selectors.reviewChildren);
+                if (!children) {
+                    methods.add(methodOf(check.value, path));
+                } else if (children.dataset.loaded && !children.querySelector(':scope > ' + Selectors.reviewPage)) {
+                    walk(children);
+                } else {
+                    unseen(ruleFor(reviewTypes, check.value, path), files, Number(node.dataset.references || 0));
+                }
+            });
+        };
+        const results = element(Selectors.results);
+        walk(results);
+        if (results.querySelector(':scope > ' + Selectors.reviewPage)) {
+            unseen(reviewTypes.get('folder:/'), importable, reviewAliases);
+        }
+        root.querySelectorAll<HTMLInputElement>(Selectors.copyMode).forEach(radio => {
+            radio.checked = methods.size === 1 && methods.has(radio.value);
+        });
+    }
     // A folder with chosen files carries their number on the corner of its icon; its title and screen readers say what it is.
     root.querySelectorAll<HTMLElement>(Selectors.folderCount).forEach(badge => {
         const files = folderCounts[badge.dataset.multipickerFolderCount!] || 0;

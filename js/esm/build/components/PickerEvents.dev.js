@@ -35,7 +35,10 @@ const register = /* @__PURE__ */ __name((root, actions) => {
     if (reviewed) {
       actions.reviewCheck(reviewed);
     }
-    if (target.matches(Selectors.copyMode + "," + Selectors.preserve)) {
+    if (target.matches(Selectors.copyMode)) {
+      actions.retype(target.value);
+    }
+    if (target.matches(Selectors.preserve)) {
       actions.options();
     }
   });
@@ -57,7 +60,6 @@ const register = /* @__PURE__ */ __name((root, actions) => {
     buttons[next].focus();
   });
   const clicks = [
-    [Selectors.reviewDelete, (control) => actions.remove([control.dataset.multipickerDelete])],
     [Selectors.reviewPage, (control) => actions.reviewPage(control)],
     [Selectors.reviewToggle, (control) => actions.reviewToggle(control)],
     [Selectors.open, (control) => actions.open(control)],
@@ -66,7 +68,6 @@ const register = /* @__PURE__ */ __name((root, actions) => {
     [Selectors.crumb, (control) => actions.crumb(control.dataset.multipickerCrumb)],
     [Selectors.retry, () => actions.retry()],
     [Selectors.reviewSelectAll, () => actions.reviewSelectAll()],
-    [Selectors.reviewClear, () => actions.reviewClear()],
     [Selectors.reviewBack, () => actions.reviewBack()],
     [Selectors.clear, () => actions.clear()],
     [Selectors.clearSearch, () => {
@@ -78,8 +79,7 @@ const register = /* @__PURE__ */ __name((root, actions) => {
     [Selectors.previous, () => actions.paginate(-1)],
     [Selectors.next, () => actions.paginate(1)],
     [Selectors.review, () => actions.review()],
-    [Selectors.import, () => actions.import()],
-    [Selectors.remove, () => actions.remove()]
+    [Selectors.import, () => actions.import()]
   ];
   root.addEventListener("click", (event) => {
     const target = event.target;
@@ -95,6 +95,9 @@ const register = /* @__PURE__ */ __name((root, actions) => {
     const target = event.target;
     if (!(target instanceof Element)) {
       return;
+    }
+    if (target.matches(Selectors.copyMode)) {
+      actions.retype(target.value);
     }
     if (!target.closest("input, label, button, a")) {
       const check = target.closest(Selectors.card)?.querySelector(Selectors.check);

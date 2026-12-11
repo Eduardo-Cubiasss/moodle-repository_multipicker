@@ -25,14 +25,16 @@
     @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Context variables required for this template:
-    * cards - Sources in this page: name, encoded source and folder flag; an activity also carries its type (Folder), and
-      files carry author, license and size.
+    * cards - Sources in this page: name, encoded source and folder flag; an activity also carries its type (Folder), a folder
+      whether the files inside it are counted on its card once the page is on show, and files carry author, license and size
+      and whether the file manager already holds them, which shows them as chosen and out of reach of the selection.
     * query - Search text, if the page holds search results.
     * nested - Whether the page is the content of a folder expanded in the tree.
 
     Example context (json):
-    {"cards":[{"name":"Example folder","type":"Folder","source":"example","folder":true},
-        {"name":"Example.pdf","source":"file","folder":false,"author":"Example author","license":"CC BY","size":"2 KB"}],
+    {"cards":[{"name":"Example folder","type":"Folder","source":"example","folder":true,"countable":true},
+        {"name":"Example.pdf","source":"file","folder":false,"author":"Example author","license":"CC BY","size":"2 KB",
+        "imported":true}],
         "query":""}
 }}
 {{#cards.0}}
@@ -40,16 +42,19 @@
 {{/cards.0}}
 {{#cards}}
     <div class="multipicker-node" data-multipicker-node data-source="{{source}}" data-kind="{{#folder}}folder{{/folder}}{{^folder}}file{{/folder}}">
-        <div class="card" data-multipicker-card>
+        <div class="card" data-multipicker-card{{#imported}} data-imported title="{{#str}}imported, repository_multipicker{{/str}}"{{/imported}}>
             <div class="card-body">
-                <input type="checkbox" class="form-check-input" value="{{source}}" data-multipicker-check aria-label="{{name}}{{#type}} ({{type}}){{/type}}">
+                <input type="checkbox" class="form-check-input" value="{{source}}" data-multipicker-check
+                    aria-label="{{name}}{{#type}} ({{type}}){{/type}}{{#imported}} ({{#str}}imported, repository_multipicker{{/str}}){{/imported}}"{{#countable}}
+                    aria-describedby="{{uniqid}}-files-{{source}}"{{/countable}}{{#imported}} checked disabled data-multipicker-imported{{/imported}}>
                 {{#folder}}<span class="icon-box p-1 multipicker-kind">{{#pix}}i/folder, core, {{#str}}folder, repository_multipicker{{/str}}{{/pix}}<span
                     class="badge rounded-pill badge-primary text-bg-primary multipicker-folder-count" data-multipicker-folder-count="{{source}}" hidden><span
                     aria-hidden="true" data-multipicker-folder-total>0</span><span class="visually-hidden" data-multipicker-folder-label></span></span></span>{{/folder}}
                 {{^folder}}<span class="icon-box p-1 text-secondary multipicker-kind">{{#pix}}i/files, core, {{#str}}file, repository_multipicker{{/str}}{{/pix}}</span>{{/folder}}
                 <div class="multipicker-card-content">
-                    <span class="multipicker-title"><span class="multipicker-name fw-semibold" title="{{name}}">{{name}}</span>{{#type}}<span
-                        class="multipicker-type">{{type}}</span>{{/type}}</span>
+                    <span class="multipicker-title"><span class="multipicker-name fw-semibold" title="{{name}}">{{name}}</span>{{#folder}}<span
+                        class="multipicker-details">{{#type}}<span class="multipicker-type">{{type}}</span>{{/type}}{{#countable}}<span
+                        class="multipicker-files" id="{{uniqid}}-files-{{source}}" data-multipicker-files="{{source}}"></span>{{/countable}}</span>{{/folder}}</span>
                     <div class="multipicker-meta small">
                         {{^folder}}{{#author}}<span class="multipicker-author">{{author}}</span>{{/author}}{{#license}}<span>{{license}}</span>{{/license}}{{#size}}<span>{{size}}</span>{{/size}}{{/folder}}
                     </div>

@@ -20,19 +20,24 @@ export type NativeWindow = Window & {
 export interface Crumb {name: string; path: string}
 
 /** One source of a listing, as get_listing returns it. */
-export interface Card {source: string; name: string; type: string; folder: boolean; size: string; author: string; license: string}
+export interface Card {
+    source: string; name: string; type: string; folder: boolean; countable: boolean; imported: boolean; size: string;
+    author: string; license: string;
+}
 
 /** One reviewed destination level, as get_review_level and prepare_selection return it. */
 export interface ReviewLevel {
-    nodes: Array<{name: string; folder: boolean; source: string; path: string; count: number; missing: number; aliases: boolean}>;
-    count: number; next: boolean; nextpage: number; path: string; summary: string;
+    nodes: Array<{name: string; folder: boolean; source: string; path: string; count: number; missing: number; aliases: boolean;
+        references: number}>;
+    count: number; references: number; next: boolean; nextpage: number; path: string; summary: string;
 }
 
 /** What a request gives back to the chooser, with the markup it displays already rendered. */
 export interface Response {
     html?: string; parent?: string; previous?: boolean; next?: boolean; total?: number; location?: string; crumbs?: Crumb[];
     cards?: Card[]; file?: NativeFile; count?: number; importable?: number; counts?: Record<string, number>;
-    sources?: string[] | null; excluded?: string[];
+    sources?: string[] | null; excluded?: string[]; totals?: Array<{source: string; count: number}>;
+    copymode?: string; switched?: string[]; review?: ReviewLevel;
 }
 
 /** An error of a web service, which keeps its code: an unavailable scope is drawn as a state, not as an error. */

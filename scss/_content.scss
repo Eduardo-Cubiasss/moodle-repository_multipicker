@@ -63,6 +63,22 @@
         }
     }
 
+    // A file the file manager already holds: chosen, in grey and without the tint of a choice; it cannot be chosen or left out.
+    & .multipicker-node > .card[data-imported] {
+        cursor: default;
+
+        &:hover {
+            border-color: var(--dd-hairline);
+            box-shadow: none;
+        }
+
+        & > .card-body > input.form-check-input:checked {
+            border-color: var(--dd-line);
+            background-color: var(--dd-line);
+            opacity: 1;
+        }
+    }
+
     // What the node is, as a small tile: the folder or the file icon, named for screen readers by the icon itself.
     & .multipicker-kind {
         margin-top: -0.1875rem;
@@ -75,11 +91,11 @@
         min-width: 0;
     }
 
-    // The name, and the type of an activity right after its last line. The name gives way to the type, which is never cut.
+    // The name, and under it the type of an activity.
     & .multipicker-title {
         display: flex;
-        align-items: last baseline;
-        column-gap: 0.375rem;
+        flex-direction: column;
+        align-items: flex-start;
         min-width: 0;
     }
 
@@ -95,20 +111,62 @@
         -webkit-line-clamp: 2;
     }
 
-    // The type of an activity is quieter than its name, so it reads as what the folder is and not as a part of its name: in
-    // italics and in grey.
-    & .multipicker-type {
-        flex: none;
+    // Under the name of a folder, the type of an activity and the files inside it are quieter than the name, so they read as
+    // what the folder is and not as a part of its name: smaller and in grey, on one line. A folder whose files are counted
+    // keeps the room of the line while they are, so the card does not move when the number arrives.
+    & .multipicker-details {
+        display: flex;
+        gap: 0.25rem;
+        max-width: 100%;
+        min-height: 1.4em;
         color: var(--dd-muted);
         font-size: 0.875em;
-        font-style: italic;
         font-weight: 400;
+        line-height: 1.4;
         white-space: nowrap;
+    }
+
+    & .multipicker-details:empty {
+        display: none;
+    }
+
+    // A long type is cut before the number of files is.
+    & .multipicker-type {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    & .multipicker-files {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // The type and the files are parted by a dot that is drawn, so screen readers say only the number.
+    & .multipicker-type + .multipicker-files:not(:empty)::before {
+        display: inline-block;
+        width: 0.1875rem;
+        height: 0.1875rem;
+        margin-inline-end: 0.25rem;
+        border-radius: 50%;
+        background-color: currentcolor;
+        vertical-align: middle;
+        content: "";
     }
 
     // The cards keep the room of a name of two lines, so a row of cards lines up; a shorter name keeps to the top of it.
     &[data-layout="cards"] .multipicker-card-content {
         grid-template-rows: minmax(2.8em, auto) auto;
+    }
+
+    // Every card of a page is as tall as the tallest one, whatever its name, its kind or its details.
+    &[data-layout="cards"] .multipicker-items {
+        grid-auto-rows: 1fr;
+        align-items: stretch;
+    }
+
+    &[data-layout="cards"] .multipicker-node > .card {
+        height: 100%;
     }
 
     &[data-layout="cards"] .multipicker-title {
@@ -297,8 +355,8 @@
         margin: 0.25rem 0 0.25rem 0.5rem;
     }
 
-    // The review: the resulting files and folders as rows, each with its checkbox to leave it out, what it will become and a
-    // button that leaves it out at once.
+    // The review: the resulting files and folders as rows, each with its checkbox to leave it out, what it will become and, at
+    // the end of a folder, the chevron that opens it.
     & .multipicker-reviewtree,
     & .multipicker-reviewskeleton {
         margin: 0;
@@ -354,9 +412,9 @@
         padding-left: 0.5rem;
     }
 
-    // A file has no chevron; it keeps the room of one beside the folders.
-    & [data-kind="file"] > [data-multipicker-reviewrow] > .multipicker-kind {
-        margin-left: calc(var(--dd-h-sm) + 0.5rem);
+    // The chevron of a folder is drawn as far from the right edge as the checkbox is from the left one.
+    & [data-kind="folder"] > [data-multipicker-reviewrow] {
+        padding-right: calc(0.75rem - (var(--dd-h-sm) - 1rem) / 2);
     }
 
     & .multipicker-reviewtree .multipicker-kind {
@@ -387,8 +445,9 @@
         transform: rotate(90deg);
     }
 
+    // What a folder holds hangs from a line under its checkbox.
     & [data-multipicker-reviewchildren] {
-        margin-left: calc(0.75rem + var(--dd-h-sm) / 2);
+        margin-left: calc(0.75rem + 0.5625rem);
         padding-left: 0.25rem;
         border-left: 1px solid var(--dd-hairline);
     }

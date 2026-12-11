@@ -24,6 +24,7 @@
  */
 namespace repository_multipicker;
 
+use repository_multipicker\external\count_files;
 use repository_multipicker\external\get_listing;
 use repository_multipicker\external\get_review_level;
 use repository_multipicker\external\prepare_selection;
@@ -35,6 +36,7 @@ use repository_multipicker\local\scope_cache;
  * Verify the services that replace the legacy browser endpoint.
  *
  * @covers \repository_multipicker\external\api
+ * @covers \repository_multipicker\external\count_files
  * @covers \repository_multipicker\external\get_listing
  * @covers \repository_multipicker\external\select_all
  * @covers \repository_multipicker\external\get_review_level
@@ -44,6 +46,7 @@ use repository_multipicker\local\scope_cache;
  * @covers \repository_multipicker\local\selection
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\repository_multipicker\external\api::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\repository_multipicker\external\count_files::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\repository_multipicker\external\get_listing::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\repository_multipicker\external\select_all::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\repository_multipicker\external\get_review_level::class)]
@@ -104,6 +107,10 @@ final class external_test extends \advanced_testcase {
         $this->assertCount(1, $listing['cards']);
         $this->assertTrue($listing['cards'][0]['folder']);
         $this->assertSame('nested', $listing['cards'][0]['name']);
+        $this->assertTrue($listing['cards'][0]['countable']);
+        $nested = $listing['cards'][0]['source'];
+        $counts = count_files::clean_returnvalue(count_files::execute_returns(), count_files::execute('external', [$nested]));
+        $this->assertSame([['source' => $nested, 'count' => 2]], $counts['counts']);
         $all = select_all::clean_returnvalue(select_all::execute_returns(), select_all::execute('external', $area));
         $this->assertSame($listing['selection'], $all['sources']);
 
@@ -127,6 +134,26 @@ final class external_test extends \advanced_testcase {
         $scope = scope_cache::get('external');
         $operations = browser::review($scope, $all['sources'], 5, '/');
         $this->assertSame(browser::fingerprint($operations), $scope['approval']);
+    }
+
+    /**
+     * A file the file manager already holds is marked on its card and is left out of the selection of its folder and of
+     * Select all.
+     */
+    public function test_files_the_draft_holds_are_marked_and_not_selected(): void {
+        global $USER;
+        $area = $this->fixture();
+        $listing = get_listing::clean_returnvalue(get_listing::execute_returns(), get_listing::execute('external', $area));
+        $nested = $listing['cards'][0]['source'];
+        get_file_storage()->create_file_from_string(['contextid' => \context_user::instance($USER->id)->id,
+            'component' => 'user', 'filearea' => 'draft', 'itemid' => scope_cache::get('external')['draftid'],
+            'filepath' => '/', 'filename' => 'one.txt'], 'one');
+        $listing = get_listing::clean_returnvalue(get_listing::execute_returns(), get_listing::execute('external', $nested));
+        $this->assertSame(['one.txt' => true, 'two.txt' => false], array_column($listing['cards'], 'imported', 'name'));
+        $two = array_column($listing['cards'], 'source', 'name')['two.txt'];
+        $this->assertSame([$two], $listing['selection']);
+        $all = select_all::clean_returnvalue(select_all::execute_returns(), select_all::execute('external', $nested));
+        $this->assertSame([$two], $all['sources']);
     }
 
     /**

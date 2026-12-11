@@ -32,7 +32,7 @@ require_once(__DIR__ . '/repository_multipicker_context.php');
  */
 class behat_repository_multipicker_steps_3 extends behat_repository_multipicker_base {
     /**
-     * Choose the alias option of the review, as the file picker of Moodle offers it, and wait for the review it remakes.
+     * Choose the alias option of the review, as the file picker of Moodle offers it, and wait for the checked rows to show it.
      * @When /^I choose standalone file aliases$/
      */
     public function choose_aliases(): void {
@@ -50,10 +50,10 @@ class behat_repository_multipicker_steps_3 extends behat_repository_multipicker_
                 . '&&!doc.querySelector("[aria-busy=true]")'
                 . '&&doc.querySelector("[data-multipicker-error]").hidden'
                 . '&&[...doc.querySelectorAll("[data-multipicker-reviewnode] .badge")]'
-                . '.some(badge=>badge.textContent.trim()==="Alias");})()'
+                . '.some(badge=>!badge.hidden&&badge.textContent.trim()==="Alias");})()'
             )
         ) {
-            throw new Exception('The review was not made again with aliases.');
+            throw new Exception('The checked rows of the review do not show aliases.');
         }
     }
 

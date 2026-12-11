@@ -11,6 +11,11 @@
 .multipicker-browser {
     // The bar of a selection: a quiet row while nothing is chosen; with a choice, the tint of the primary colour, the count and
     // the way to clear it.
+    // Import, at the end of the foot.
+    & [data-region="foot"] [data-multipicker-import] {
+        margin-inline-start: auto;
+    }
+
     & [data-region="selection"] {
         display: flex;
         flex-wrap: wrap;
@@ -40,6 +45,17 @@
         align-items: center;
         gap: 0.375rem;
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    // Select all and the icon that clears the selection, at the end of the bar and always on one line together: where the bar
+    // is too narrow for the count beside them, they go under it, still at the end. On a phone they go under it at its start.
+    & [data-region="selection-tools"] {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0.25rem;
+        margin-inline-start: auto;
     }
 
     // A spinner of the system: a thin line in the colour of the text, small beside what it is doing.
@@ -336,7 +352,23 @@
             column-gap: 0.5rem;
         }
 
-        // A review row keeps the name on its first line, beside the button that leaves it out, and what it becomes under it.
+        // Under the count, at the start of a line of their own, so they do not move while the count changes.
+        & [data-region="selection-tools"] {
+            flex-basis: 100%;
+            margin-inline-start: 0;
+        }
+
+        // One card a row has none to line up with: it takes the room of its name, and a folder leaves out the empty line of
+        // the details of a file. The cards of a page still share the height of the tallest one.
+        &[data-layout="cards"] .multipicker-card-content {
+            grid-template-rows: none;
+        }
+
+        &[data-layout="cards"] [data-kind="folder"] > .card .multipicker-meta {
+            display: none;
+        }
+
+        // A review row keeps the name on its first line and what it becomes under it, from its icon.
         & [data-multipicker-reviewrow] {
             flex-wrap: wrap;
         }
@@ -350,6 +382,11 @@
             order: 1;
             justify-content: flex-start;
             padding-left: 1.625rem;
+        }
+
+        // Import follows Back to selection, at the start of the foot.
+        & [data-region="foot"] [data-multipicker-import] {
+            margin-inline-start: 0;
         }
     }
 }

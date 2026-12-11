@@ -63,10 +63,14 @@ class prepare_selection extends api {
                 'basepath' => new external_value(PARAM_PATH, 'Native destination folder', VALUE_DEFAULT, '/'),
                 'preservefolders' => new external_value(PARAM_BOOL, 'Keep the selected source folders', VALUE_DEFAULT, true),
                 'copymode' => new external_value(PARAM_ALPHA, 'copy or reference', VALUE_DEFAULT, 'copy'),
+                'switched' => $nodes('Source nodes imported with the other method'),
             ], 'Selection and destination options'),
             'removed' => $rules('Review rules removed from the selection'),
             'kept' => $rules('Review rules kept inside removed folders'),
             'draftid' => new external_value(PARAM_INT, 'Native draft item id', VALUE_DEFAULT, 0),
+            'aliased' => $rules('Review rules imported as aliases'),
+            'copied' => $rules('Review rules imported as copies'),
+            'retained' => $rules('Review rules that keep their import method'),
         ]);
     }
 
@@ -75,11 +79,14 @@ class prepare_selection extends api {
      *
      * @param string $scope Chooser scope token.
      * @param string $mode inspect, review or approve.
-     * @param array $selection Sources, excluded, maxfiles, basepath, preservefolders and copymode.
+     * @param array $selection Sources, excluded, maxfiles, basepath, preservefolders, copymode and switched.
      * @param array $removed Review rules removed from the selection.
      * @param array $kept Review rules kept inside removed folders.
      * @param int $draftid Native draft item id.
-     * @return array Counts and exclusions, plus the review level or the approved native file.
+     * @param array $aliased Review rules imported as aliases.
+     * @param array $copied Review rules imported as copies.
+     * @param array $retained Review rules that keep their import method.
+     * @return array Counts, exclusions and methods, plus the review level or the approved native file.
      */
     public static function execute(
         string $scope,
@@ -87,17 +94,20 @@ class prepare_selection extends api {
         array $selection,
         array $removed = [],
         array $kept = [],
-        int $draftid = 0
+        int $draftid = 0,
+        array $aliased = [],
+        array $copied = [],
+        array $retained = []
     ): array {
         $params = self::validate_parameters(self::execute_parameters(), [
             'scope' => $scope, 'mode' => $mode, 'selection' => $selection, 'removed' => $removed, 'kept' => $kept,
-            'draftid' => $draftid,
+            'draftid' => $draftid, 'aliased' => $aliased, 'copied' => $copied, 'retained' => $retained,
         ]);
         $bound = self::open_scope($params['scope'], $params['draftid']);
         $selection = $params['selection'];
         $options = ['sources' => input::nodes($selection['sources']), 'maxfiles' => $selection['maxfiles'],
             'basepath' => $selection['basepath'], 'preservefolders' => $selection['preservefolders'],
-            'excluded' => input::nodes($selection['excluded'])];
+            'excluded' => input::nodes($selection['excluded']), 'switched' => input::nodes($selection['switched'])];
         $result = selection::prepare(
             $params['scope'],
             $bound,
@@ -105,7 +115,9 @@ class prepare_selection extends api {
             $options,
             $selection['copymode'],
             input::rules($params['removed']),
-            input::rules($params['kept'])
+            input::rules($params['kept']),
+            ['aliased' => input::rules($params['aliased']), 'copied' => input::rules($params['copied']),
+                'retained' => input::rules($params['retained'])]
         );
         $counts = [];
         foreach ($result['counts'] as $source => $count) {
@@ -129,6 +141,10 @@ class prepare_selection extends api {
                 'count' => new external_value(PARAM_INT, 'Resulting files inside it'),
             ])),
             'excluded' => new external_multiple_structure(new external_value(PARAM_TEXT, 'Encoded removed source node')),
+            'copymode' => new external_value(PARAM_ALPHA, 'Import method of the selection: copy or reference'),
+            'switched' => new external_multiple_structure(
+                new external_value(PARAM_TEXT, 'Encoded source node imported with the other method')
+            ),
             'review' => self::review_structure(VALUE_OPTIONAL),
             'file' => new external_single_structure([
                 'title' => new external_value(PARAM_TEXT, 'First importable filename'),

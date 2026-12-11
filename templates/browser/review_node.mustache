@@ -17,8 +17,9 @@
 {{!
     @template repository_multipicker/browser/review_node
 
-    One destination file or folder in the review tree: a checkbox to leave it out with others, what it becomes, and a button that
-    leaves it out at once.
+    One destination file or folder in the review tree: a checkbox that keeps it in the import, what it becomes and, at the end
+    of a folder, the chevron that opens it. The row carries the files and aliases it holds, so Import and the import method say
+    what the checked rows bring in without asking the server, and a file shows both methods so the one chosen for it is shown.
 
     @copyright 2026 Didactika.org
     @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
@@ -31,21 +32,20 @@
     * folder - Whether the row is a destination folder.
     * count - Resulting files inside a folder.
     * missing - Files whose stored content is missing.
-    * aliases - Whether aliases are created instead of copies.
+    * aliases - Whether a file is imported as an alias.
+    * references - Files of the row imported as aliases.
     * standalone - Whether the row is rendered on its own and needs its own list.
 
     Example context (json):
     {"name":"Example file", "source":"example", "path":"/", "standalone":true}
 }}
 {{#standalone}}<ul class="multipicker-reviewtree">{{/standalone}}
-<li data-multipicker-reviewnode data-path="{{path}}" data-kind="{{#folder}}folder{{/folder}}{{^folder}}file{{/folder}}">
+<li data-multipicker-reviewnode data-path="{{path}}" data-kind="{{#folder}}folder{{/folder}}{{^folder}}file{{/folder}}"
+    data-files="{{#folder}}{{count}}{{/folder}}{{^folder}}1{{/folder}}" data-missing="{{#folder}}{{missing}}{{/folder}}{{^folder}}{{#missing}}1{{/missing}}{{/folder}}"
+    data-references="{{references}}">
     <div data-multipicker-reviewrow>
         <input type="checkbox" class="form-check-input" value="{{source}}" data-multipicker-reviewcheck aria-label="{{name}}" {{#folder}}data-multipicker-reviewgroup{{/folder}}>
-        {{#folder}}
-        <button type="button" class="btn btn-link btn-icon btn-sm" data-multipicker-reviewtoggle aria-expanded="false"
-            title="{{#str}}open, repository_multipicker{{/str}}" aria-label="{{#str}}open, repository_multipicker{{/str}}">{{#pix}}t/collapsed, core{{/pix}}</button>
-        <span class="icon-box p-1 multipicker-kind">{{#pix}}i/folder, core, {{#str}}folder, repository_multipicker{{/str}}{{/pix}}</span>
-        {{/folder}}
+        {{#folder}}<span class="icon-box p-1 multipicker-kind">{{#pix}}i/folder, core, {{#str}}folder, repository_multipicker{{/str}}{{/pix}}</span>{{/folder}}
         {{^folder}}<span class="icon-box p-1 text-secondary multipicker-kind">{{#pix}}i/files, core, {{#str}}file, repository_multipicker{{/str}}{{/pix}}</span>{{/folder}}
         <strong class="multipicker-reviewname" title="{{name}}">{{name}}</strong>
         <span class="multipicker-chips ms-auto">
@@ -55,12 +55,16 @@
             {{/folder}}
             {{^folder}}
             {{#missing}}<span class="badge badge-soft text-bg-warning" title="{{#str}}missingcontent, repository_multipicker{{/str}}">{{#pix}}i/warning, core{{/pix}}{{#str}}missing, repository_multipicker{{/str}}</span>{{/missing}}
-            {{^missing}}<span class="badge badge-soft text-bg-primary">{{#aliases}}{{#str}}referenceshort, repository_multipicker{{/str}}{{/aliases}}{{^aliases}}{{#str}}copyshort, repository_multipicker{{/str}}{{/aliases}}</span>{{/missing}}
+            {{^missing}}
+            <span class="badge badge-soft text-bg-primary" data-multipicker-method="copy" {{#aliases}}hidden{{/aliases}}>{{#str}}copyshort, repository_multipicker{{/str}}</span>
+            <span class="badge badge-soft text-bg-primary" data-multipicker-method="reference" {{^aliases}}hidden{{/aliases}}>{{#str}}referenceshort, repository_multipicker{{/str}}</span>
+            {{/missing}}
             {{/folder}}
         </span>
-        <button type="button" class="btn btn-link btn-icon btn-sm" data-multipicker-delete="{{source}}"
-            title="{{#str}}removeitem, repository_multipicker, {{name}}{{/str}}"
-            aria-label="{{#str}}removeitem, repository_multipicker, {{name}}{{/str}}">{{#pix}}e/cancel, core{{/pix}}</button>
+        {{#folder}}
+        <button type="button" class="btn btn-link btn-icon btn-sm" data-multipicker-reviewtoggle aria-expanded="false"
+            title="{{#str}}open, repository_multipicker{{/str}}" aria-label="{{#str}}open, repository_multipicker{{/str}}">{{#pix}}t/collapsed, core{{/pix}}</button>
+        {{/folder}}
     </div>
     {{#folder}}<div data-multipicker-reviewchildren hidden></div>{{/folder}}
 </li>

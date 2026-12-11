@@ -24,6 +24,7 @@ const call = /* @__PURE__ */ __name(async (methodname, args) => {
 }, "call");
 const render = /* @__PURE__ */ __name(async (name, context) => (await requireAsync("core/templates")).render("repository_multipicker/browser/" + name, context), "render");
 const renderReview = /* @__PURE__ */ __name(async (level) => level ? render("review", level) : "", "renderReview");
+const renderNodes = /* @__PURE__ */ __name((cards, query, nested) => render("results", { cards, query, nested }), "renderNodes");
 const request = /* @__PURE__ */ __name(async (scope, fields) => {
   const { action, ...args } = fields;
   if (action === "list") {
@@ -34,8 +35,15 @@ const request = /* @__PURE__ */ __name(async (scope, fields) => {
       query: args.query || "",
       draftid: args.draftid || 0
     });
-    const html = await render("results", { cards: response2.cards, query: args.query || "", nested: !!args.nested });
+    const html = await renderNodes(response2.cards, String(args.query || ""), !!args.nested);
     return { ...response2, html, sources: response2.selection ?? null };
+  }
+  if (action === "counts") {
+    const response2 = await call(
+      "repository_multipicker_count_files",
+      { scope, sources: args.sources }
+    );
+    return { totals: response2.counts };
   }
   if (action === "selectall") {
     return call("repository_multipicker_select_all", {
@@ -49,8 +57,7 @@ const request = /* @__PURE__ */ __name(async (scope, fields) => {
     const level = await call("repository_multipicker_get_review_level", {
       scope,
       path: args.path || "/",
-      page: args.page || 0,
-      copymode: args.aliases ? "reference" : "copy"
+      page: args.page || 0
     });
     return { html: await renderReview(level) };
   }
@@ -60,16 +67,14 @@ const request = /* @__PURE__ */ __name(async (scope, fields) => {
     maxfiles: args.maxfiles,
     basepath: args.basepath,
     preservefolders: !!args.preservefolders,
-    copymode: args.copymode
+    copymode: args.copymode,
+    switched: args.switched || []
   };
-  const response = await call("repository_multipicker_prepare_selection", {
-    scope,
-    mode: action,
-    selection,
-    removed: args.removed || [],
-    kept: args.kept || [],
-    draftid: args.draftid || 0
-  });
+  const rules = Object.fromEntries(["removed", "kept", "aliased", "copied", "retained"].map((key) => [key, args[key] ?? []]));
+  const response = await call(
+    "repository_multipicker_prepare_selection",
+    { scope, mode: action, selection, ...rules, draftid: args.draftid || 0 }
+  );
   const counts = {};
   response.counts.forEach(({ source, count }) => {
     counts[source] = count;
@@ -77,6 +82,7 @@ const request = /* @__PURE__ */ __name(async (scope, fields) => {
   return { ...response, counts, html: await renderReview(response.review) };
 }, "request");
 export {
+  renderNodes,
   request
 };
 //# sourceMappingURL=api.dev.js.map

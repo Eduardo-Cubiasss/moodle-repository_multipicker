@@ -30,13 +30,15 @@ namespace repository_multipicker\local;
 class browser {
     /** @var int Selected roots per request. */
     public const MAXROOTS = 500;
-    /** @var int Source nodes visited by one traversal; each visit is a native file-browser lookup. */
+    /** @var int Source nodes visited by one traversal: file-browser lookups, and the files and folders of the areas read whole. */
     public const MAXNODES = 10000;
+    /** @var int File-browser lookups made to count the files of the folders of one page; one folder may make a quarter of them. */
+    public const MAXCOUNTNODES = 2000;
     /** @var int Resulting files per import. */
     public const MAXFILES = 5000;
     /** @var array Scope fields written by an approval and consumed by its import. */
     public const APPROVALFIELDS = ['approval', 'approvalnonce', 'sources', 'excluded', 'maxfiles', 'basepath',
-        'copymode', 'preservefolders'];
+        'copymode', 'switched', 'preservefolders'];
 
     /**
      * Resolve a live approval scope for the current user.
@@ -171,8 +173,12 @@ class browser {
         $context = \context_user::instance($USER->id);
         $transaction = $DB->start_delegated_transaction();
         $first = null;
+        // Each file takes the method of the selection, or the other one when it is switched.
+        $aliases = ($scope['copymode'] ?? 'copy') === 'reference';
+        $switched = array_flip($scope['switched'] ?? []);
         foreach (self::importable($operations) as $operation) {
-            $copied = self::copy_operation($scope, $operation, $context->id, $fs);
+            $reference = $aliases !== isset($switched[$operation['source']]);
+            $copied = self::copy_operation($scope, $operation, $reference, $context->id, $fs);
             $first = $first ?: $copied;
         }
         $transaction->allow_commit();
@@ -229,11 +235,18 @@ class browser {
      *
      * @param array $scope Approved native scope.
      * @param array $operation Revalidated operation.
+     * @param bool $reference Whether an alias is created instead of a copy.
      * @param int $contextid Native user context.
      * @param \file_storage $fs Native storage.
      * @return stored_file Result.
      */
-    private static function copy_operation(array $scope, array $operation, int $contextid, \file_storage $fs): \stored_file {
+    private static function copy_operation(
+        array $scope,
+        array $operation,
+        bool $reference,
+        int $contextid,
+        \file_storage $fs
+    ): \stored_file {
         global $USER;
         $node = self::source($operation['source']);
         $params = $node->get_params();
@@ -243,7 +256,7 @@ class browser {
             'filename' => $operation['filename'], 'userid' => $USER->id,
             'author' => $file->get_author(), 'license' => $file->get_license(),
             'source' => \repository::build_source_field($file->get_source())];
-        if (($scope['copymode'] ?? 'copy') === 'reference') {
+        if ($reference) {
             $destination['contenthash'] = $file->get_contenthash();
             $destination['filesize'] = $file->get_filesize();
             $repositoryid = $file->is_external_file() ? $file->get_repository_id() : $scope['repositoryid'];

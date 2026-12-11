@@ -40,6 +40,8 @@ final class review_builder {
     private int $bytes = 0;
     /** @var array Destination hashes. */
     private array $paths = [];
+    /** @var array Names and content hashes of the files the draft already holds. */
+    private array $held = [];
 
     /**
      * Read the native draft state used for count, byte and conflict checks.
@@ -59,6 +61,7 @@ final class review_builder {
         $this->existingcount = count($existing);
         foreach ($existing as $file) {
             $this->paths[$file->get_filepath() . $file->get_filename()] = $file->get_contenthash();
+            $this->held[$file->get_filename() . '/' . $file->get_contenthash()] = true;
             $this->bytes += $file->get_filesize();
         }
     }
@@ -106,7 +109,10 @@ final class review_builder {
         }
         $filepath = destination_path::make($this->basepath, $relative);
         $key = $filepath . $file->get_filename();
-        if (isset($this->paths[$key]) && $this->paths[$key] === $file->get_contenthash()) {
+        // A file the draft already holds, by name and content, is not imported again, wherever it would go; the chooser shows
+        // it as chosen and does not let it be chosen.
+        if (isset($this->held[$file->get_filename() . '/' . $file->get_contenthash()])
+                || (isset($this->paths[$key]) && $this->paths[$key] === $file->get_contenthash())) {
             return null;
         }
         $operation = ['source' => base64_encode(json_encode($params)), 'filepath' => $filepath,

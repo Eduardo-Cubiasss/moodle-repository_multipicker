@@ -117,8 +117,8 @@ class behat_repository_multipicker_steps_2 extends behat_repository_multipicker_
     }
 
     /**
-     * Closed review folders load their file rows only when opened; delete acts on one row.
-     * @Then /^standalone review loads branches on demand and deletes individual files$/
+     * Closed review folders load their file rows only when opened; one checked row is removed from the import on its own.
+     * @Then /^standalone review loads branches on demand and removes individual files$/
      */
     public function lazy_review_removal(): void {
         $driver = $this->getSession()->getDriver();
@@ -134,7 +134,9 @@ class behat_repository_multipicker_steps_2 extends behat_repository_multipicker_
         $driver->executeScript(
             'const doc=document.querySelector(".fp-object-container").contentDocument;'
                 . '[...doc.querySelectorAll("[data-multipicker-reviewnode]")].find(node=>'
-                . 'node.querySelector("strong").textContent==="first.txt").querySelector("[data-multipicker-delete]").click();'
+                . 'node.querySelector("strong").textContent==="first.txt")'
+                . '.querySelector("[data-multipicker-reviewcheck]").click();'
+                . 'doc.querySelector("[data-multipicker-remove]").click();'
         );
         $this->wait_selection_count(1);
         $driver->executeScript(
@@ -155,7 +157,9 @@ class behat_repository_multipicker_steps_2 extends behat_repository_multipicker_
         $driver->executeScript(
             'const doc=document.querySelector(".fp-object-container").contentDocument;'
                 . '[...doc.querySelectorAll("[data-multipicker-reviewnode]")].find(node=>'
-                . 'node.querySelector("strong").textContent==="second.txt").querySelector("[data-multipicker-delete]").click();'
+                . 'node.querySelector("strong").textContent==="second.txt")'
+                . '.querySelector("[data-multipicker-reviewcheck]").click();'
+                . 'doc.querySelector("[data-multipicker-remove]").click();'
         );
         $this->wait_selection_count(0);
         $valid = $driver->evaluateScript(

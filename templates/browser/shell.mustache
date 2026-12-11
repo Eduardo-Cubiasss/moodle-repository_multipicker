@@ -37,6 +37,9 @@
 <div class="multipicker-browser" data-multipicker-root data-layout="cards" data-step="choose" data-scope="{{scope}}" data-sesskey="{{sesskey}}"
     data-unavailable="{{#str}}unavailable, repository_multipicker{{/str}}"
     data-folderselection="{{#str}}folderselection, repository_multipicker, {$a}{{/str}}"
+    data-filecountnone="{{#str}}filecountnone, repository_multipicker{{/str}}"
+    data-filecountone="{{#str}}filecountone, repository_multipicker{{/str}}"
+    data-filecountmany="{{#str}}filecount, repository_multipicker, {$a}{{/str}}"
     data-limit="{{#str}}limitroots, repository_multipicker, 500{{/str}}"
     data-choosetitle="{{#str}}choosetitle, repository_multipicker{{/str}}"
     data-reviewtitle="{{#str}}reviewtitle, repository_multipicker{{/str}}"
@@ -92,57 +95,61 @@
                 <span data-multipicker-idle>{{#str}}selectedcount, repository_multipicker, <strong data-multipicker-count>0</strong>{{/str}}</span>
                 <span data-multipicker-working hidden>{{#str}}countingfiles, repository_multipicker{{/str}}</span>
             </span>
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-selectall>
-                <span class="spinner-border spinner-border-sm" data-multipicker-spinner aria-hidden="true" hidden></span>
-                <span data-multipicker-idle>{{#str}}selectall, repository_multipicker{{/str}}</span>
-                <span data-multipicker-working hidden>{{#str}}selectingall, repository_multipicker{{/str}}</span>
-            </button>
-            <button class="btn btn-outline-secondary btn-sm ms-auto" type="button" data-multipicker-clear>{{#str}}clear, repository_multipicker{{/str}}</button>
-        </div>
-    </div>
-
-    <div data-multipicker-review-actions hidden>
-        <div data-region="review-head">
-            <p data-region="help">{{#str}}reviewhelp, repository_multipicker{{/str}}</p>
-            <form data-region="import-options" data-multipicker-options>
-                <fieldset data-multipicker-methods>
-                    <legend>{{#str}}copymode, repository_multipicker{{/str}} {{{copyhelp}}}</legend>
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" name="multipicker-copymode" id="multipicker-copymode-copy" value="copy"
-                            data-multipicker-copymode checked>
-                        <label class="form-check-label" for="multipicker-copymode-copy">{{#str}}copy, repository_multipicker{{/str}}</label>
-                    </div>
-                    <div class="form-check" data-multipicker-reference>
-                        <input class="form-check-input" type="radio" name="multipicker-copymode" id="multipicker-copymode-reference"
-                            value="reference" data-multipicker-copymode>
-                        <label class="form-check-label" for="multipicker-copymode-reference">{{#str}}reference, repository_multipicker{{/str}}</label>
-                    </div>
-                </fieldset>
-                <fieldset>
-                    <legend>{{#str}}destination, repository_multipicker{{/str}}</legend>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="multipicker-preserve" data-multipicker-preserve checked>
-                        <label class="form-check-label" for="multipicker-preserve">{{#str}}preservefolders, repository_multipicker{{/str}}</label>
-                        {{{foldershelp}}}
-                    </div>
-                </fieldset>
-            </form>
-            <div data-region="selection" data-multipicker-reviewbar>
-                <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-reviewselectall>{{#str}}selectall, repository_multipicker{{/str}}</button>
-                <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-reviewclear>{{#str}}clear, repository_multipicker{{/str}}</button>
-                <button class="btn btn-secondary btn-tonal btn-sm ms-auto" type="button" data-multipicker-remove disabled>{{#pix}}e/cancel, core{{/pix}} {{#str}}remove, repository_multipicker{{/str}}</button>
+            <div data-region="selection-tools">
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-selectall>
+                    <span class="spinner-border spinner-border-sm" data-multipicker-spinner aria-hidden="true" hidden></span>
+                    <span data-multipicker-idle>{{#str}}selectall, repository_multipicker{{/str}}</span>
+                    <span data-multipicker-working hidden>{{#str}}selectingall, repository_multipicker{{/str}}</span>
+                </button>
+                <button type="button" class="btn btn-link btn-icon btn-sm" data-multipicker-clear
+                    title="{{#str}}clear, repository_multipicker{{/str}}"
+                    aria-label="{{#str}}clear, repository_multipicker{{/str}}" hidden>{{#pix}}e/cancel, core{{/pix}}</button>
             </div>
         </div>
     </div>
 
-    <div class="alert alert-danger" data-multipicker-error role="alert" hidden></div>
+    <div data-region="body">
+        <div data-multipicker-review-actions hidden>
+            <div data-region="review-head">
+                <p data-region="help">{{#str}}reviewhelp, repository_multipicker{{/str}}</p>
+                <form data-region="import-options" data-multipicker-options>
+                    <fieldset data-multipicker-methods>
+                        <legend>{{#str}}copymode, repository_multipicker{{/str}} {{{copyhelp}}}</legend>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="multipicker-copymode" id="multipicker-copymode-copy" value="copy"
+                                data-multipicker-copymode checked>
+                            <label class="form-check-label" for="multipicker-copymode-copy">{{#str}}copy, repository_multipicker{{/str}}</label>
+                        </div>
+                        <div class="form-check" data-multipicker-reference>
+                            <input class="form-check-input" type="radio" name="multipicker-copymode" id="multipicker-copymode-reference"
+                                value="reference" data-multipicker-copymode>
+                            <label class="form-check-label" for="multipicker-copymode-reference">{{#str}}reference, repository_multipicker{{/str}}</label>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>{{#str}}destination, repository_multipicker{{/str}}</legend>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="multipicker-preserve" data-multipicker-preserve checked>
+                            <label class="form-check-label" for="multipicker-preserve">{{#str}}preservefolders, repository_multipicker{{/str}}</label>
+                            {{{foldershelp}}}
+                        </div>
+                    </fieldset>
+                </form>
+                <div data-region="selection" data-multipicker-reviewbar>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" data-multipicker-reviewselectall>{{#str}}selectall, repository_multipicker{{/str}}</button>
+                </div>
+            </div>
+        </div>
 
-    <div data-region="stage">
-        <div class="multipicker-results" data-multipicker-results tabindex="-1"></div>
-        <div data-multipicker-failure hidden>
-            <div class="alert alert-danger" role="status">
-                <span data-multipicker-failure-message></span>
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-multipicker-retry>{{#pix}}i/reload, core{{/pix}} {{#str}}tryagain, repository_multipicker{{/str}}</button>
+        <div class="alert alert-danger" data-multipicker-error role="alert" hidden></div>
+
+        <div data-region="stage">
+            <div class="multipicker-results" data-multipicker-results tabindex="-1"></div>
+            <div data-multipicker-failure hidden>
+                <div class="alert alert-danger" role="status">
+                    <span data-multipicker-failure-message></span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-multipicker-retry>{{#pix}}i/reload, core{{/pix}} {{#str}}tryagain, repository_multipicker{{/str}}</button>
+                </div>
             </div>
         </div>
     </div>
@@ -162,7 +169,7 @@
             </nav>
             <button class="btn btn-outline-secondary" type="button" data-multipicker-reviewback hidden>{{#str}}back, repository_multipicker{{/str}}</button>
             <button class="btn btn-primary ms-auto" type="button" data-multipicker-review disabled>{{#str}}review, repository_multipicker{{/str}}</button>
-            <button class="btn btn-primary ms-auto" type="button" data-multipicker-import hidden>{{#str}}import, repository_multipicker{{/str}}</button>
+            <button class="btn btn-primary" type="button" data-multipicker-import hidden>{{#str}}import, repository_multipicker{{/str}}</button>
         </div>
     </div>
 
