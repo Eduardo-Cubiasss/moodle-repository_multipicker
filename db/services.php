@@ -40,6 +40,14 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'repository/multipicker:view',
     ],
+    'repository_multipicker_count_files' => [
+        'classname' => 'repository_multipicker\external\count_files',
+        'methodname' => 'execute',
+        'description' => 'Count the files inside the folders of one listing page for a chooser scope.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'repository/multipicker:view',
+    ],
     'repository_multipicker_get_review_level' => [
         'classname' => 'repository_multipicker\external\get_review_level',
         'methodname' => 'execute',

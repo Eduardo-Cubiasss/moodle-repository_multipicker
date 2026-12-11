@@ -43,7 +43,10 @@ export const register = (root, actions) => {
         if (reviewed) {
             actions.reviewCheck(reviewed);
         }
-        if (target.matches(Selectors.copyMode + ',' + Selectors.preserve)) {
+        if (target.matches(Selectors.copyMode)) {
+            actions.retype(target.value);
+        }
+        if (target.matches(Selectors.preserve)) {
             actions.options();
         }
     });
@@ -68,7 +71,6 @@ export const register = (root, actions) => {
     // What a click does, by the control it reaches. The first control that matches acts, so a button inside a row wins over
     // the row around it.
     const clicks = [
-        [Selectors.reviewDelete, control => actions.remove([control.dataset.multipickerDelete])],
         [Selectors.reviewPage, control => actions.reviewPage(control)],
         [Selectors.reviewToggle, control => actions.reviewToggle(control)],
         [Selectors.open, control => actions.open(control)],
@@ -77,7 +79,6 @@ export const register = (root, actions) => {
         [Selectors.crumb, control => actions.crumb(control.dataset.multipickerCrumb)],
         [Selectors.retry, () => actions.retry()],
         [Selectors.reviewSelectAll, () => actions.reviewSelectAll()],
-        [Selectors.reviewClear, () => actions.reviewClear()],
         [Selectors.reviewBack, () => actions.reviewBack()],
         [Selectors.clear, () => actions.clear()],
         [Selectors.clearSearch, () => {
@@ -90,7 +91,6 @@ export const register = (root, actions) => {
         [Selectors.next, () => actions.paginate(1)],
         [Selectors.review, () => actions.review()],
         [Selectors.import, () => actions.import()],
-        [Selectors.remove, () => actions.remove()],
     ];
     root.addEventListener('click', event => {
         const target = event.target;
@@ -106,6 +106,10 @@ export const register = (root, actions) => {
         const target = event.target;
         if (!(target instanceof Element)) {
             return;
+        }
+        // A method that is already chosen is chosen again for the rows checked since, which a change does not say.
+        if (target.matches(Selectors.copyMode)) {
+            actions.retype(target.value);
         }
         if (!target.closest('input, label, button, a')) {
             const check = target.closest(Selectors.card)?.querySelector(Selectors.check);

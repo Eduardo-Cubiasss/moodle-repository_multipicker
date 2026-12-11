@@ -203,6 +203,36 @@ body.multipicker-embedded,
     color: var(--dd-muted);
 }
 
+.multipicker-browser [data-region=body] {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+}
+
+.multipicker-browser[data-step=review] [data-region=body] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.multipicker-browser[data-step=review] :is([data-multipicker-review-actions]:not([hidden]), [data-region=review-head]) {
+    display: contents;
+}
+
+.multipicker-browser[data-step=review] :is([data-region=stage], .multipicker-results) {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+}
+
+.multipicker-browser[data-step=review] [data-multipicker-reviewbar] {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--dd-surface);
+}
+
 .multipicker-browser [data-region=stage] {
     position: relative;
     display: flex;
@@ -707,6 +737,21 @@ body.multipicker-embedded,
     box-shadow: none;
 }
 
+.multipicker-browser .multipicker-node > .card[data-imported] {
+    cursor: default;
+}
+
+.multipicker-browser .multipicker-node > .card[data-imported]:hover {
+    border-color: var(--dd-hairline);
+    box-shadow: none;
+}
+
+.multipicker-browser .multipicker-node > .card[data-imported] > .card-body > input.form-check-input:checked {
+    border-color: var(--dd-line);
+    background-color: var(--dd-line);
+    opacity: 1;
+}
+
 .multipicker-browser .multipicker-kind {
     margin-top: -0.1875rem;
 }
@@ -720,8 +765,8 @@ body.multipicker-embedded,
 
 .multipicker-browser .multipicker-title {
     display: flex;
-    align-items: last baseline;
-    column-gap: 0.375rem;
+    flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
 }
 
@@ -736,17 +781,55 @@ body.multipicker-embedded,
     -webkit-line-clamp: 2;
 }
 
-.multipicker-browser .multipicker-type {
-    flex: none;
+.multipicker-browser .multipicker-details {
+    display: flex;
+    gap: 0.25rem;
+    max-width: 100%;
+    min-height: 1.4em;
     color: var(--dd-muted);
     font-size: 0.875em;
-    font-style: italic;
     font-weight: 400;
+    line-height: 1.4;
     white-space: nowrap;
+}
+
+.multipicker-browser .multipicker-details:empty {
+    display: none;
+}
+
+.multipicker-browser .multipicker-type {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.multipicker-browser .multipicker-files {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.multipicker-browser .multipicker-type + .multipicker-files:not(:empty)::before {
+    display: inline-block;
+    width: 0.1875rem;
+    height: 0.1875rem;
+    margin-inline-end: 0.25rem;
+    border-radius: 50%;
+    background-color: currentcolor;
+    vertical-align: middle;
+    content: "";
 }
 
 .multipicker-browser[data-layout=cards] .multipicker-card-content {
     grid-template-rows: minmax(2.8em, auto) auto;
+}
+
+.multipicker-browser[data-layout=cards] .multipicker-items {
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+}
+
+.multipicker-browser[data-layout=cards] .multipicker-node > .card {
+    height: 100%;
 }
 
 .multipicker-browser[data-layout=cards] .multipicker-title {
@@ -979,8 +1062,8 @@ body.multipicker-embedded,
     padding-left: 0.5rem;
 }
 
-.multipicker-browser [data-kind=file] > [data-multipicker-reviewrow] > .multipicker-kind {
-    margin-left: calc(var(--dd-h-sm) + 0.5rem);
+.multipicker-browser [data-kind=folder] > [data-multipicker-reviewrow] {
+    padding-right: calc(0.75rem - (var(--dd-h-sm) - 1rem) / 2);
 }
 
 .multipicker-browser .multipicker-reviewtree .multipicker-kind {
@@ -1012,7 +1095,7 @@ body.multipicker-embedded,
 }
 
 .multipicker-browser [data-multipicker-reviewchildren] {
-    margin-left: calc(0.75rem + var(--dd-h-sm) / 2);
+    margin-left: 1.3125rem;
     padding-left: 0.25rem;
     border-left: 1px solid var(--dd-hairline);
 }
@@ -1022,6 +1105,10 @@ body.multipicker-embedded,
 }
 
 /* stylelint-disable declaration-no-important */
+
+.multipicker-browser [data-region=foot] [data-multipicker-import] {
+    margin-inline-start: auto;
+}
 
 .multipicker-browser [data-region=selection] {
     display: flex;
@@ -1050,6 +1137,15 @@ body.multipicker-embedded,
     align-items: center;
     gap: 0.375rem;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.multipicker-browser [data-region=selection-tools] {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: auto;
 }
 
 .multipicker-browser .spinner-border {
@@ -1331,6 +1427,19 @@ body.multipicker-embedded,
         column-gap: 0.5rem;
     }
 
+    .multipicker-browser [data-region=selection-tools] {
+        flex-basis: 100%;
+        margin-inline-start: 0;
+    }
+
+    .multipicker-browser[data-layout=cards] .multipicker-card-content {
+        grid-template-rows: none;
+    }
+
+    .multipicker-browser[data-layout=cards] [data-kind=folder] > .card .multipicker-meta {
+        display: none;
+    }
+
     .multipicker-browser [data-multipicker-reviewrow] {
         flex-wrap: wrap;
     }
@@ -1344,6 +1453,10 @@ body.multipicker-embedded,
         order: 1;
         justify-content: flex-start;
         padding-left: 1.625rem;
+    }
+
+    .multipicker-browser [data-region=foot] [data-multipicker-import] {
+        margin-inline-start: 0;
     }
 }
 /* stylelint-disable declaration-no-important */

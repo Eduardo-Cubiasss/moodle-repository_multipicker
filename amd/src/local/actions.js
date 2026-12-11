@@ -9,7 +9,7 @@
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import Selectors from 'repository_multipicker/local/selectors';
-import {request} from 'repository_multipicker/local/repository';
+import {renderNodes, request} from 'repository_multipicker/local/repository';
 import {options} from 'repository_multipicker/local/native';
 
 /** A skeleton that replaces content on show appears after this delay and, once shown, stays at least as long. */
@@ -17,6 +17,10 @@ const SKELETON_DELAY = 300;
 
 /** The nodes of one page of a list, and of one step of the tree and of a search; the server pages by the same size. */
 const PAGE_SIZE = 30;
+/** The pages of a folder above the open one that the tree shows, at most, to reach the next folder of the way down. */
+const ROUTE_PAGES = 10;
+/** The pages of folders and searches kept while the chooser is open; the oldest give way. */
+const LISTINGS = 100;
 
 /**
  * Create actions for one embedded chooser.
@@ -31,10 +35,24 @@ export const createActions = (root) => {
     let folderCounts = {};
     const reviewChecks = new Map();
     const reviewPaths = new Map();
+    // The files each unchecked or checked again row of the review holds, to say what Import brings in.
+    const reviewFiles = new Map();
+    // The sources imported with the other method than the selection, and the aliases of the whole review.
+    const switched = new Set();
+    let reviewAliases = 0;
+    // The methods chosen in the review and not yet sent, by review rule: copy, reference, or retained for the rows that keep the
+    // method they had.
+    const reviewTypes = new Map();
     const scope = root.dataset.scope;
     const element = (selector) => root.querySelector(selector);
     const results = element(Selectors.results);
     let path = '';
+    // The way down to the open folder, as its breadcrumb names it; the folder the chooser opened in; and the folder whose
+    // nodes are the first level of the results.
+    let route = [];
+    let home = null;
+    let top = '';
+    const listings = new Map();
     let query = '';
     let page = 0;
     let pages = {previous: false, next: false};
@@ -52,6 +70,15 @@ export const createActions = (root) => {
     let skeletonAt = 0;
     let skeletonTimer;
     let saved = null;
+    // The selection is counted on the server without holding the chooser: the latest change has a ticket, and the last
+    // selection the server counted is kept, so a change it refuses gives way to it.
+    let tickets = 0;
+    let counting = 0;
+    let countTimer;
+    let counted = {selected: [], excluded: [], count: 0, folderCounts: {}};
+    // The files inside the folders on show, counted once each.
+    const fileTotals = new Map();
+    const totalsAsked = new Set();
     const text = (key, value) => root.dataset[key].replace('{$a}', String(value));
     const label = (kind, total) => {
         if (total === 1) {
@@ -144,6 +171,29 @@ export const createActions = (root) => {
         });
         return state;
     };
+    // The value of the most specific review rule of a map that covers a row: its own, or that of the deepest folder above it.
+    const ruleFor = (rules, key, path) => {
+        if (rules.has(key)) {
+            return rules.get(key);
+        }
+        let value;
+        let length = -1;
+        rules.forEach((rule, other) => {
+            if (other.startsWith('folder:') && path.startsWith(other.slice(7)) && other.length > length) {
+                value = rule;
+                length = other.length;
+            }
+        });
+        return value;
+    };
+    // The import method of a file of the review: the one chosen for it, or the one it was reviewed with.
+    const methodOf = (key, path) => {
+        const rule = ruleFor(reviewTypes, key, path);
+        if (rule && rule !== 'retained') {
+            return rule;
+        }
+        return (applied.copymode === 'reference') !== switched.has(key) ? 'reference' : 'copy';
+    };
     // The shapes of what is loading, cloned from the templates of the shell: browsing nodes or review rows.
     const skeleton = (shape, total) => {
         const template = element(Selectors.skeleton(shape));
@@ -176,10 +226,12 @@ export const createActions = (root) => {
         results.innerHTML = html;
     };
     const sync = () => {
+        // A file the file manager already holds stays chosen and out of reach.
         root.querySelectorAll(Selectors.check).forEach(check => {
-            check.checked = isSelected(check.value);
+            const imported = check.matches(Selectors.imported);
+            check.checked = imported || isSelected(check.value);
             check.indeterminate = false;
-            check.disabled = busy;
+            check.disabled = imported || busy;
         });
         // Derive visible directory state without fetching unopened descendants.
         [...root.querySelectorAll(Selectors.node)].reverse().forEach(node => {
@@ -188,11 +240,14 @@ export const createActions = (root) => {
             if (!children || !check) {
                 return;
             }
-            const files = [...children.querySelectorAll(Selectors.check)];
+            const files = [...children.querySelectorAll(Selectors.check)].filter(file => !file.matches(Selectors.imported));
             const any = files.some(file => file.checked || file.indeterminate);
             const all = files.length > 0 && files.every(file => file.checked && !file.indeterminate);
-            check.indeterminate = children.dataset.complete === 'true'
-                ? any && !all : !check.checked && (folderCounts[check.value] || 0) > 0;
+            // A folder whose files are not all on show is partly chosen when one on show differs from it, or, when it is not
+            // chosen, when the count finds chosen files in it.
+            const partial = check.checked ? files.some(file => !file.checked || file.indeterminate)
+                : any || (folderCounts[check.value] || 0) > 0;
+            check.indeterminate = children.dataset.complete === 'true' ? any && !all : partial;
             if (children.dataset.complete === 'true') {
                 check.checked = all;
             }
@@ -202,7 +257,7 @@ export const createActions = (root) => {
             const card = check.closest(Selectors.card);
             if (check.indeterminate) {
                 card.dataset.selected = 'mixed';
-            } else if (check.checked) {
+            } else if (check.checked && !check.matches(Selectors.imported)) {
                 card.dataset.selected = 'true';
             } else {
                 delete card.dataset.selected;
@@ -211,15 +266,24 @@ export const createActions = (root) => {
         root.dataset.step = review ? 'review' : 'choose';
         write(Selectors.title, root.dataset[review ? 'reviewtitle' : 'choosetitle']);
         write(Selectors.count, String(count));
-        element(Selectors.selectionBar).classList.toggle('table-toolbar-selection', count > 0);
-        element(Selectors.clear).classList.toggle('invisible', !selected.size && !excluded.size);
+        // While a change is counted, the count on show is not final yet.
+        if (counting) {
+            element(Selectors.selectionStatus).setAttribute('aria-busy', 'true');
+        } else {
+            element(Selectors.selectionStatus).removeAttribute('aria-busy');
+        }
+        element(Selectors.selectionBar).classList.toggle('table-toolbar-selection', count > 0 || (!!counting && selected.size > 0));
+        element(Selectors.clear).hidden = !selected.size && !excluded.size;
         write(Selectors.review, label('review', count));
-        element(Selectors.review).disabled = !count || busy;
+        // A selection is reviewed once it is counted.
+        element(Selectors.review).disabled = !count || busy || !!counting;
         element(Selectors.review).hidden = review;
-        write(Selectors.import, label('import', importable));
+        const importing = importCount();
+        write(Selectors.import, label('import', importing));
         element(Selectors.import).hidden = !review;
-        // Files with missing content are reviewed but skipped, so they alone cannot be imported.
-        element(Selectors.import).disabled = busy || !importable;
+        // Files with missing content are reviewed but skipped, so they alone cannot be imported; nor can a review whose rows
+        // are all unchecked.
+        element(Selectors.import).disabled = busy || !importing;
         element(Selectors.reviewBack).hidden = !review;
         element(Selectors.reviewBack).disabled = busy;
         element(Selectors.selectionActions).hidden = review;
@@ -233,24 +297,53 @@ export const createActions = (root) => {
         element(Selectors.clear).disabled = busy;
         element(Selectors.clearSearch).hidden = !query;
         element(Selectors.reviewActions).hidden = !review;
-        element(Selectors.remove).disabled = busy || ![...reviewChecks.values()].some(Boolean);
         root.querySelectorAll(Selectors.copyMode + ',' + Selectors.preserve).forEach(control => {
             control.disabled = busy;
         });
         root.querySelectorAll(Selectors.reviewCheck).forEach(check => {
             const path = check.closest(Selectors.reviewNode).dataset.path || '/';
             reviewPaths.set(check.value, path);
-            check.checked = !!reviewedState(check);
+            // A row is checked while it stays in the import. A partly checked folder is unchecked underneath, so selecting it
+            // brings back everything it holds.
+            const left = !!reviewedState(check);
+            check.checked = !left;
             check.indeterminate = false;
             if (check.matches(Selectors.reviewGroup)) {
                 reviewChecks.forEach((state, key) => {
-                    if (key !== check.value && (reviewPaths.get(key) || key.slice(7)).startsWith(path)
-                            && state !== check.checked) {
+                    if (key !== check.value && (reviewPaths.get(key) || key.slice(7)).startsWith(path) && state !== left) {
                         check.indeterminate = true;
+                        check.checked = false;
                     }
                 });
             }
         });
+        // A folder whose rows are all on show is checked when all of them are, and partly checked when only some are, so a
+        // folder never looks left out while what it holds is.
+        [...root.querySelectorAll(Selectors.reviewCheck + Selectors.reviewGroup)].reverse().forEach(check => {
+            const children = check.closest(Selectors.reviewNode).querySelector(':scope > ' + Selectors.reviewChildren);
+            if (!children?.dataset.loaded || children.querySelector(Selectors.reviewPage)) {
+                return;
+            }
+            const rows = [...children.querySelectorAll(Selectors.reviewCheck)];
+            if (rows.length) {
+                const all = rows.every(row => row.checked && !row.indeterminate);
+                check.checked = all;
+                check.indeterminate = !all && rows.some(row => row.checked || row.indeterminate);
+            }
+        });
+        // Each file shows its import method, and the method of the options is that of the checked files when they share one.
+        root.querySelectorAll(Selectors.reviewNode + '[data-kind="file"]').forEach(node => {
+            const method = methodOf(node.querySelector(Selectors.reviewCheck).value, node.dataset.path || '/');
+            node.querySelectorAll(Selectors.method).forEach(chip => {
+                chip.hidden = chip.dataset.multipickerMethod !== method;
+            });
+        });
+        if (review) {
+            const methods = checkedMethods();
+            root.querySelectorAll(Selectors.copyMode).forEach(radio => {
+                radio.checked = methods.size === 1 && methods.has(radio.value);
+            });
+        }
         // A folder with chosen files carries their number on the corner of its icon; its title and screen readers say what it is.
         root.querySelectorAll(Selectors.folderCount).forEach(badge => {
             const total = folderCounts[badge.dataset.multipickerFolderCount] || 0;
@@ -261,7 +354,35 @@ export const createActions = (root) => {
             badge.hidden = !total;
         });
     };
-    const copyMode = () => element(Selectors.copyModeChecked)?.value || 'copy';
+    const drawTotals = (container) => {
+        container.querySelectorAll(Selectors.files).forEach(files => {
+            const total = fileTotals.get(files.dataset.multipickerFiles);
+            const value = total === undefined ? '' : label('filecount', total);
+            if (files.textContent !== value) {
+                files.textContent = value;
+            }
+        });
+    };
+    // Once nodes are on show, the folders whose files are counted get their number, asked a page at a time without holding the
+    // chooser. A folder is asked once; one that cannot be counted keeps no number, as do all when the request fails, since the
+    // numbers only describe the folders.
+    const countFiles = async(container) => {
+        drawTotals(container);
+        const sources = [...new Set([...container.querySelectorAll(Selectors.files)].map(files => files.dataset.multipickerFiles))]
+            .filter(source => !totalsAsked.has(source));
+        for (let start = 0; start < sources.length; start += PAGE_SIZE) {
+            const chunk = sources.slice(start, start + PAGE_SIZE);
+            chunk.forEach(source => totalsAsked.add(source));
+            try {
+                const response = await request(scope, {action: 'counts', sources: chunk});
+                response.totals.forEach(({source, count}) => fileTotals.set(source, count));
+            } catch (error) {
+                chunk.forEach(source => totalsAsked.delete(source));
+                return;
+            }
+            drawTotals(root);
+        }
+    };
     const fields = (action) => {
         const native = options();
         if (!native || native.env !== 'filemanager') {
@@ -269,7 +390,7 @@ export const createActions = (root) => {
         }
         return {action, sources: [...selected], excluded: [...excluded], draftid: native.itemid || 0,
             maxfiles: native.maxfiles ?? 1, basepath: native.savepath || '/',
-            copymode: copyMode(),
+            copymode: applied.copymode, switched: [...switched],
             preservefolders: element(Selectors.preserve).checked ? 1 : 0};
     };
     const registerChildren = (container, source) => {
@@ -304,21 +425,67 @@ export const createActions = (root) => {
             return item;
         }));
     };
-    const list = async({silent = false} = {}) => {
-        const requestedQuery = query;
-        const response = await request(scope, {action: 'list', path, page, query, draftid: options()?.itemid || 0});
-        if (requestedQuery !== query) {
-            pendingSearch = true;
-            return;
+    /**
+     * One page of a folder or of a search.
+     * The pages already listed are kept while the chooser is open, so going back to a folder, or opening the tree above it,
+     * asks the server nothing again. A folder is kept by the path it was asked for and by the last folder of its way, which
+     * name the folder the chooser opens in alike.
+     * @param {string} source Encoded folder.
+     * @param {number} from Zero-based page.
+     * @param {string} terms Search terms.
+     * @param {boolean} nested Whether the nodes are the content of a folder opened in the tree.
+     * @returns {Promise<Object>} Response, with the markup of its nodes.
+     */
+    const listed = async(source, from, terms = '', nested = false) => {
+        const key = (folder) => JSON.stringify([terms ? '' : folder, from, terms]);
+        let response = listings.get(key(source));
+        if (!response) {
+            response = {...await request(scope, {action: 'list', path: source, page: from, query: terms,
+                draftid: options()?.itemid || 0, nested}), nested};
+            const way = terms ? [] : response.crumbs || [];
+            [source, way.length ? way[way.length - 1].path : source].forEach(folder => listings.set(key(folder), response));
+            [...listings.keys()].slice(0, Math.max(0, listings.size - LISTINGS)).forEach(old => listings.delete(old));
         }
-        await paint(response.html);
-        if (!paged() && response.next) {
-            results.append(moreButton());
-        }
+        return response.nested === nested ? response
+            : {...response, nested, html: await renderNodes(response.cards || [], terms, nested)};
+    };
+    // The open folder, as its breadcrumb names it: the folder the chooser opens in is asked for as the empty path.
+    const here = () => route.length ? route[route.length - 1].path : path;
+    // The tree starts at the folder the chooser opened in when the open folder is inside it, and at the top of the way
+    // otherwise, so the folders above the open one are on show.
+    const wayDown = (way) => {
+        const start = way.indexOf(home ?? (path === '' ? way[way.length - 1] : null));
+        return way.slice(Math.max(0, start));
+    };
+    const treeTop = () => wayDown(route.map(crumb => crumb.path))[0] ?? path;
+    const nodeOf = (container, source) => [...container.querySelectorAll(':scope > .multipicker-items > ' + Selectors.node)]
+        .find(node => node.dataset.source === source);
+    // Another page goes on below the nodes on show.
+    const appendNodes = (container, html) => {
+        const holder = document.createElement('div');
+        holder.innerHTML = html;
+        const nodes = [...(holder.querySelector('.multipicker-items')?.children || [])];
+        container.querySelector(':scope > .multipicker-items')?.append(...nodes);
+        return nodes;
+    };
+    // A folder opened in the tree goes on with Show more from its next page.
+    const treeMore = (nextPage) => {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'btn btn-sm btn-link';
+        more.dataset.multipickerTreepage = String(nextPage);
+        more.textContent = root.dataset.showmore;
+        return more;
+    };
+    // What the listing of the open folder brings besides its nodes: the way to it, the breadcrumb and the paging.
+    const arrive = (response, silent) => {
         listingSources = response.sources;
-        registerChildren(results, path);
         pages = {previous: !!response.previous, next: !!response.next};
         total = Math.max(0, response.total ?? 0);
+        if (!query) {
+            route = response.crumbs || [];
+            home = home ?? (path === '' && route.length ? here() : null);
+        }
         locate(response);
         const changed = review;
         review = false;
@@ -329,6 +496,109 @@ export const createActions = (root) => {
             announce(text('shown', (response.cards || []).length));
         }
     };
+    const listPage = async({silent = false} = {}) => {
+        const requestedQuery = query;
+        const response = await listed(path, page, query);
+        if (requestedQuery !== query) {
+            pendingSearch = true;
+            return;
+        }
+        await paint(response.html);
+        if (!paged() && response.next) {
+            results.append(moreButton());
+        }
+        arrive(response, silent);
+        top = query ? path : here();
+        registerChildren(results, top);
+        void countFiles(results);
+    };
+    /**
+     * List the open folder in the tree, inside the folders above it.
+     * The tree starts where treeTop() says and opens each folder of the way down to the open folder, which shows its first
+     * page. A folder of the way shows its pages up to the one with the next folder of the way and goes on with Show more, as
+     * if it had been opened by hand; one that does not show it within ROUTE_PAGES pages gives way to the next folder of the
+     * way as the start of the tree.
+     * @param {Object} settings Settings.
+     * @param {boolean} settings.silent Whether the number of nodes shown is not announced.
+     * @returns {Promise<void>}
+     */
+    const listTree = async({silent = false} = {}) => {
+        const opened = await listed(path, 0);
+        const way = (opened.crumbs || []).map(crumb => crumb.path);
+        const steps = way.length ? wayDown(way) : [path];
+        const last = steps.length - 1;
+        // The open folder is asked for as it was opened; the folders above it by their way.
+        const at = (index) => index === last ? path : steps[index];
+        const levels = await Promise.all(steps.map((_source, index) => listed(at(index), 0, '', index > 0)));
+        const grow = async(first) => {
+            const holder = document.createElement('div');
+            holder.innerHTML = (await listed(at(first), 0)).html;
+            let container = holder;
+            let firstPage = 0;
+            for (let index = first + 1; index <= steps.length; index++) {
+                const above = index - 1;
+                let response = levels[above];
+                let shown = 0;
+                // The folder above shows its pages up to the one with the next folder of the way.
+                let node = index <= last ? nodeOf(container, steps[index]) : null;
+                for (let more = index <= last && !node; more && response.next && shown < ROUTE_PAGES - 1; more = !node) {
+                    shown++;
+                    response = await listed(at(above), shown, '', above > first);
+                    appendNodes(container, response.html);
+                    node = nodeOf(container, steps[index]);
+                }
+                if (above === first) {
+                    firstPage = shown;
+                    if (response.next) {
+                        holder.append(moreButton());
+                    }
+                } else {
+                    container.dataset.complete = String(!response.next);
+                    if (response.next) {
+                        container.append(treeMore(shown + 1));
+                    }
+                }
+                if (index > last) {
+                    break;
+                }
+                if (!node) {
+                    return {restart: index};
+                }
+                const children = node.querySelector(Selectors.children);
+                children.innerHTML = levels[index].html;
+                children.hidden = false;
+                children.dataset.loaded = 'true';
+                node.querySelector(Selectors.open)?.setAttribute('aria-expanded', 'true');
+                container = children;
+            }
+            return {holder, firstPage, first};
+        };
+        let built = await grow(0);
+        while (built.restart) {
+            built = await grow(built.restart);
+        }
+        if (query) {
+            pendingSearch = true;
+            return;
+        }
+        await paint(built.holder.innerHTML);
+        top = steps[built.first];
+        page = built.firstPage;
+        registerChildren(results, top);
+        results.querySelectorAll(Selectors.children + '[data-loaded]').forEach(children =>
+            registerChildren(children, children.closest(Selectors.node).dataset.source));
+        arrive(opened, silent);
+        void countFiles(results);
+        // The open folder comes into view when the folders above it leave it out of sight.
+        results.scrollTop = 0;
+        const card = [...results.querySelectorAll(Selectors.node)].find(node => node.dataset.source === steps[last])
+            ?.querySelector(':scope > .card');
+        if (card && card.getBoundingClientRect().bottom > results.getBoundingClientRect().bottom) {
+            results.scrollTop = card.getBoundingClientRect().top - results.getBoundingClientRect().top - 8;
+        }
+    };
+    // The tree shows the open folder inside the folders above it; the cards, the list and a search show one page.
+    const list = (settings = {}) => root.dataset.layout === 'tree' && !query ? listTree(settings) : listPage(settings);
     // A load that fails takes the place of the content, says what happened and offers to try again; from the third failure in
     // a row it also says how to start again.
     const showFailure = (error) => {
@@ -446,27 +716,53 @@ export const createActions = (root) => {
             }
         }
     };
-    const inspect = async() => {
-        const response = selected.size ? await request(scope, fields('inspect')) : {count: 0, counts: {}};
-        count = response.count || 0;
-        folderCounts = response.counts || {};
+    // The selection the server has counted, which a refused change goes back to.
+    const remember = () => {
+        counted = {selected: [...selected], excluded: [...excluded], count, folderCounts};
     };
-    // A change of the selection is counted on the server; while it counts, the count of the selection says so.
-    const changeSelection = (mutate) => run(async() => {
-        const oldSelection = [...selected];
-        const oldExclusions = [...excluded];
-        mutate();
+    const restore = () => {
+        selected.clear();
+        excluded.clear();
+        counted.selected.forEach(source => selected.add(source));
+        counted.excluded.forEach(source => excluded.add(source));
+        count = counted.count;
+        folderCounts = counted.folderCounts;
+    };
+    /**
+     * Count a change of the selection on the server while the chooser stays in use.
+     * The cards show the change at once and the count of the selection says it is counting when that takes longer than the
+     * delay. Only the answer to the latest change is kept; if the server refuses it, as one past a limit, the selection goes
+     * back to the last one it counted and the error stays next to the controls.
+     * @returns {Promise<void>}
+     */
+    const recount = async() => {
+        const ticket = ++tickets;
+        const status = element(Selectors.selectionStatus);
+        counting = ticket;
+        element(Selectors.error).hidden = true;
+        window.clearTimeout(countTimer);
+        countTimer = startProgress(status);
         sync();
         try {
-            await inspect();
+            const response = selected.size ? await request(scope, fields('inspect')) : {count: 0, counts: {}};
+            if (ticket === counting) {
+                count = response.count || 0;
+                folderCounts = response.counts || {};
+                remember();
+            }
         } catch (error) {
-            selected.clear();
-            excluded.clear();
-            oldSelection.forEach(source => selected.add(source));
-            oldExclusions.forEach(source => excluded.add(source));
-            throw error;
+            if (ticket === counting) {
+                restore();
+                fail(error, false);
+            }
+        } finally {
+            if (ticket === counting) {
+                counting = 0;
+                stopProgress(status, countTimer);
+                sync();
+            }
         }
-    }, {progress: element(Selectors.selectionStatus)});
+    };
     const navigate = (source) => run(async() => {
         const previousPath = path;
         path = source;
@@ -482,10 +778,11 @@ export const createActions = (root) => {
         if (!['cards', 'list', 'tree'].includes(view)) {
             return;
         }
-        // The first page of the cards and the list is the first step of the tree, so only Show more comes or goes; a list past
-        // its first page starts again from it in the other way.
+        // The first page of the cards and the list is the first step of the tree, so only Show more comes or goes. A list past
+        // its first page starts again from it in the other way, as does one that does not start where the other way starts: the
+        // tree starts above the open folder, and the cards and the list show the open folder.
         const crossing = paged() !== paged(view);
-        const restart = crossing && page > 0;
+        const restart = crossing && (page > 0 || (!query && top !== (view === 'tree' ? treeTop() : here())));
         if (crossing && busy) {
             return;
         }
@@ -542,40 +839,133 @@ export const createActions = (root) => {
             children.hidden = !children.hidden;
         } else {
             const source = node.dataset.source;
-            node.querySelector(Selectors.treePage)?.remove();
+            children.querySelector(':scope > ' + Selectors.treePage)?.remove();
             const wasHidden = children.hidden;
             children.hidden = false;
             let response;
             try {
-                response = await loadBranch(children, 'browse', null, () => request(scope, {action: 'list', path: source,
-                    page: nextPage, draftid: options()?.itemid || 0, nested: true}));
+                response = await loadBranch(children, 'browse', null, () => listed(source, nextPage, '', true));
             } catch (error) {
                 children.hidden = wasHidden;
                 throw error;
             }
             children.insertAdjacentHTML('beforeend', response.html);
             registerChildren(children, source);
+            void countFiles(children);
             if (response.next) {
-                const more = document.createElement('button');
-                more.type = 'button';
-                more.className = 'btn btn-sm btn-link';
-                more.dataset.multipickerTreepage = String(nextPage + 1);
-                more.textContent = root.dataset.showmore;
-                children.append(more);
+                children.append(treeMore(nextPage + 1));
             }
             children.dataset.complete = String(!response.next);
             children.dataset.loaded = 'true';
         }
         node.querySelector(Selectors.open)?.setAttribute('aria-expanded', String(!children.hidden));
     }, {load: true});
+    /**
+     * The files Import brings in: those of the review less those of the unchecked rows.
+     * Each row carries the files it holds, so a change of the checks asks the server nothing. A row checked again inside an
+     * unchecked folder brings its files back; the nearest unchecked or checked folder above a row says what it changes.
+     * @returns {number} Files to import.
+     */
+    const importCount = () => {
+        let total = importable;
+        reviewChecks.forEach((left, key) => {
+            const path = reviewPaths.get(key) ?? key.slice(7);
+            let above = false;
+            let length = -1;
+            reviewChecks.forEach((state, other) => {
+                if (other !== key && other.startsWith('folder:') && path.startsWith(other.slice(7)) && other.length > length) {
+                    above = state;
+                    length = other.length;
+                }
+            });
+            if (left !== above) {
+                total += (left ? -1 : 1) * (reviewFiles.get(key) || 0);
+            }
+        });
+        return Math.max(0, total);
+    };
+    /**
+     * The import methods of the files that are checked: those of the rows on show, and those of the folders not open and the
+     * rows not yet listed, from the aliases the server says each holds.
+     * @returns {Set<string>} copy, reference, both or none.
+     */
+    const checkedMethods = () => {
+        const methods = new Set();
+        // Files not on show take the method chosen above them, or keep the one they were reviewed with.
+        const unseen = (rule, files, aliases) => {
+            if (rule && rule !== 'retained') {
+                methods.add(rule);
+                return;
+            }
+            if (aliases > 0) {
+                methods.add('reference');
+            }
+            if (files - aliases > 0) {
+                methods.add('copy');
+            }
+        };
+        const walk = (container) => {
+            container.querySelectorAll(':scope > ul > ' + Selectors.reviewNode).forEach(node => {
+                const check = node.querySelector(':scope > ' + Selectors.reviewRow + ' ' + Selectors.reviewCheck);
+                const path = node.dataset.path || '/';
+                const files = Number(node.dataset.files || 0) - Number(node.dataset.missing || 0);
+                if ((!check.checked && !check.indeterminate) || files <= 0) {
+                    return;
+                }
+                const children = node.querySelector(':scope > ' + Selectors.reviewChildren);
+                if (!children) {
+                    methods.add(methodOf(check.value, path));
+                } else if (children.dataset.loaded && !children.querySelector(':scope > ' + Selectors.reviewPage)) {
+                    walk(children);
+                } else {
+                    unseen(ruleFor(reviewTypes, check.value, path), files, Number(node.dataset.references || 0));
+                }
+            });
+        };
+        walk(results);
+        if (results.querySelector(':scope > ' + Selectors.reviewPage)) {
+            unseen(reviewTypes.get('folder:/'), importable, reviewAliases);
+        }
+        return methods;
+    };
+    // The method of the selection and the sources that take the other one, as the server has them.
+    const setMethods = (response) => {
+        applied = {...applied, copymode: response.copymode || applied.copymode};
+        switched.clear();
+        (response.switched || []).forEach(source => switched.add(source));
+    };
+    /**
+     * Leave out of the selection what is unchecked in the review and give its files the methods chosen for them, before the
+     * review is left or imported. The server works out the files of the rows with the options the review was made with.
+     * @returns {Promise<Object|null>} The review without the unchecked rows, or null when nothing changed.
+     */
+    const applyChecks = async() => {
+        const removed = [...reviewChecks].filter(([, value]) => value).map(([key]) => key);
+        if (!removed.length && !reviewTypes.size) {
+            return null;
+        }
+        const kept = [...reviewChecks].filter(([, value]) => !value).map(([key]) => key);
+        const typed = (method) => [...reviewTypes].filter(([, value]) => value === method).map(([key]) => key);
+        const response = await request(scope, {...fields('review'), preservefolders: applied.preserve ? 1 : 0, removed, kept,
+            aliased: typed('reference'), copied: typed('copy'), retained: typed('retained')});
+        excluded.clear();
+        (response.excluded || []).forEach(source => excluded.add(source));
+        setMethods(response);
+        return response;
+    };
     const applyReview = (response) => {
         reviewChecks.clear();
+        reviewFiles.clear();
+        reviewTypes.clear();
         reviewPaths.clear();
         approvedFile = response.file;
         count = response.count || 0;
         importable = response.importable || 0;
+        reviewAliases = response.review?.references || 0;
         folderCounts = response.counts || {};
-        applied = {copymode: copyMode(), preserve: element(Selectors.preserve).checked};
+        setMethods(response);
+        applied = {...applied, preserve: element(Selectors.preserve).checked};
+        remember();
     };
     const setOptions = ({copymode, preserve}) => {
         root.querySelectorAll(Selectors.copyMode).forEach(radio => {
@@ -602,55 +992,63 @@ export const createActions = (root) => {
         load: () => run(list, {load: true, mode: 'fresh'}),
         retry: () => lastLoad?.(),
         toggle: (check) => {
-            const checked = check.checked;
             const branch = new Set([check.value]);
-            return changeSelection(() => {
-                if (checked) {
-                    selected.add(check.value);
-                    excluded.forEach(source => {
-                        if (belongs(source, branch)) {
-                            excluded.delete(source);
-                        }
-                    });
-                } else {
-                    selected.forEach(source => {
-                        if (belongs(source, branch)) {
-                            selected.delete(source);
-                        }
-                    });
-                    if (belongs(check.value, selected)) {
-                        excluded.add(check.value);
+            if (check.checked) {
+                selected.add(check.value);
+                excluded.forEach(source => {
+                    if (belongs(source, branch)) {
+                        excluded.delete(source);
                     }
+                });
+            } else {
+                selected.forEach(source => {
+                    if (belongs(source, branch)) {
+                        selected.delete(source);
+                    }
+                });
+                if (belongs(check.value, selected)) {
+                    excluded.add(check.value);
                 }
-            });
+                // Nothing under what was left out is chosen any more: its folders lose their number and their partial state at
+                // once, not when the count comes back.
+                folderCounts = Object.fromEntries(Object.entries(folderCounts).filter(([source]) => !belongs(source, branch)));
+            }
+            return recount();
         },
-        clear: () => changeSelection(() => {
+        clear: () => {
             selected.clear();
             excluded.clear();
-        }),
-        selectAll: () => run(async() => {
-            const old = [...selected];
-            const oldExcluded = [...excluded];
-            try {
-                const response = !query && listingSources ? {sources: listingSources}
-                    : await request(scope, {action: 'selectall', path, query, draftid: options()?.itemid || 0});
-                (response.sources || []).forEach(source => {
-                    selected.add(source);
-                    parents.set(source, path);
-                });
-                if (selected.size > 500) {
-                    throw new Error(root.dataset.limit);
-                }
-                excluded.clear();
-                await inspect();
-            } catch (error) {
-                selected.clear();
-                excluded.clear();
-                old.forEach(source => selected.add(source));
-                oldExcluded.forEach(source => excluded.add(source));
-                throw error;
+            switched.clear();
+            folderCounts = {};
+            return recount();
+        },
+        // Everything in the open folder is chosen at once, and counted like any other change. Only the sources of a search are
+        // asked for first, page by page; meanwhile the button says it is working.
+        selectAll: async() => {
+            if (busy) {
+                return;
             }
-        }, {progress: element(Selectors.selectall)}),
+            let sources = !query && listingSources ? listingSources : null;
+            if (!sources) {
+                await run(async() => {
+                    const response = await request(scope, {action: 'selectall', path, query, draftid: options()?.itemid || 0});
+                    sources = response.sources || [];
+                }, {progress: element(Selectors.selectall)});
+                if (!sources) {
+                    return;
+                }
+            }
+            if (new Set([...selected, ...sources]).size > 500) {
+                fail(new Error(root.dataset.limit), false);
+                return;
+            }
+            sources.forEach(source => {
+                selected.add(source);
+                parents.set(source, query ? path : here());
+            });
+            excluded.clear();
+            await recount();
+        },
         open: (button) => root.dataset.layout === 'tree' ? tree(button) : navigate(button.dataset.multipickerOpen),
         treePage: (button) => tree(button, Number(button.dataset.multipickerTreepage)),
         layout,
@@ -664,11 +1062,13 @@ export const createActions = (root) => {
             search();
             element(Selectors.query).focus();
         },
-        // The options change what the review shows, so the review is made again with them; if they cannot be used, the ones
-        // the review was made with come back.
+        // Keeping the folders changes where the files go, so the review is made again with it; if it cannot be used, the
+        // options the review was made with come back.
         options: () => run(async() => {
             const previous = applied;
             try {
+                // What is unchecked leaves the selection first, while its rows still match the review on show.
+                await applyChecks();
                 const response = await request(scope, fields('review'));
                 await paint(response.html);
                 applyReview(response);
@@ -677,7 +1077,22 @@ export const createActions = (root) => {
                 throw error;
             }
         }, {mode: 'reload', shape: 'review'}),
-        reviewBack: () => run(list, {load: true, mode: 'fresh'}),
+        // What is unchecked leaves the selection, which goes back to the folder the user was browsing; with nothing left, the
+        // selection starts again.
+        reviewBack: () => run(async() => {
+            const response = await applyChecks();
+            if (response) {
+                applyReview(response);
+                if (!count) {
+                    selected.clear();
+                    excluded.clear();
+                    switched.clear();
+                    folderCounts = {};
+                    remember();
+                }
+            }
+            await list();
+        }, {load: true, mode: 'fresh'}),
         crumb: (source) => navigate(source),
         paginate: (offset) => {
             const target = Math.min(pageCount() - 1, Math.max(0, page + offset));
@@ -690,17 +1105,15 @@ export const createActions = (root) => {
             results.insertBefore(placeholder, button);
             let response;
             try {
-                response = await request(scope, {action: 'list', path, page: requested, query, draftid: options()?.itemid || 0});
+                response = await listed(top, requested, query);
             } finally {
                 placeholder.remove();
             }
-            const holder = document.createElement('div');
-            holder.innerHTML = response.html;
-            const nodes = [...(holder.querySelector('.multipicker-items')?.children || [])];
-            results.querySelector(':scope > .multipicker-items')?.append(...nodes);
+            const nodes = appendNodes(results, response.html);
             page = requested;
             pages = {previous: true, next: !!response.next};
-            registerChildren(results, path);
+            registerChildren(results, top);
+            void countFiles(results);
             if (!response.next) {
                 button.remove();
                 nodes[0]?.querySelector(Selectors.check)?.focus();
@@ -723,7 +1136,7 @@ export const createActions = (root) => {
                 let response;
                 try {
                     response = await loadBranch(children, 'review', null, () => request(scope, {action: 'reviewchildren',
-                        path: node.dataset.path, aliases: copyMode() === 'reference' ? 1 : 0}));
+                        path: node.dataset.path}));
                 } catch (error) {
                     children.hidden = true;
                     throw error;
@@ -737,8 +1150,7 @@ export const createActions = (root) => {
         }, {load: true}),
         reviewPage: (button) => run(async() => {
             const response = await loadBranch(button.parentElement, 'review', button, () => request(scope, {
-                action: 'reviewchildren', path: button.dataset.path, page: Number(button.dataset.multipickerReviewpage),
-                aliases: copyMode() === 'reference' ? 1 : 0}));
+                action: 'reviewchildren', path: button.dataset.path, page: Number(button.dataset.multipickerReviewpage)}));
             button.insertAdjacentHTML('beforebegin', response.html || '');
             button.remove();
         }, {load: true}),
@@ -751,42 +1163,37 @@ export const createActions = (root) => {
                     }
                 });
             }
-            reviewChecks.set(check.value, check.checked);
+            // An unchecked row leaves the import; the files it holds say what Import brings in.
+            const node = check.closest(Selectors.reviewNode);
+            reviewChecks.set(check.value, !check.checked);
+            reviewFiles.set(check.value, Math.max(0, Number(node.dataset.files || 0) - Number(node.dataset.missing || 0)));
             sync();
         },
+        // The method chosen in the options goes to the checked rows, and the unchecked ones keep theirs: the rule of each row
+        // already reviewed is worked out again. Nothing is asked of the server until the review is left or imported.
+        retype: (method) => {
+            const rules = new Map([['folder:/', method]]);
+            new Set([...reviewChecks.keys(), ...reviewTypes.keys()]).forEach(key => {
+                const path = reviewPaths.get(key) ?? key.slice(7);
+                rules.set(key, ruleFor(reviewChecks, key, path) ? ruleFor(reviewTypes, key, path) ?? 'retained' : method);
+            });
+            reviewTypes.clear();
+            rules.forEach((value, key) => reviewTypes.set(key, value));
+            sync();
+        },
+        // Every row is checked again, also in the folders that are not open.
         reviewSelectAll: () => {
-            // The review root prefix matches every resulting file, including unopened branches.
             reviewChecks.clear();
-            reviewChecks.set('folder:/', true);
+            reviewFiles.clear();
             sync();
         },
-        reviewClear: () => {
-            reviewChecks.clear();
-            sync();
-        },
-        remove: (sources = []) => run(async() => {
-            const removed = sources.length ? sources : [...reviewChecks].filter(([, value]) => value).map(([key]) => key);
-            const kept = sources.length ? [] : [...reviewChecks].filter(([, value]) => !value).map(([key]) => key);
-            const response = await request(scope, {...fields('review'), removed, kept});
-            excluded.clear();
-            (response.excluded || []).forEach(source => excluded.add(source));
-            if (response.count) {
-                await paint(response.html || '');
-                applyReview(response);
-                announce(text('toimport', importable));
-                return;
-            }
-            // Nothing is left to review: start a fresh selection in the directory the user was browsing.
-            reviewChecks.clear();
-            reviewPaths.clear();
-            count = 0;
-            importable = 0;
-            selected.clear();
-            excluded.clear();
-            folderCounts = {};
-            await list();
-        }, {mode: 'reload', shape: 'review'}),
+        // What is unchecked leaves the selection, and the review on show is the one approved.
         "import": () => run(async() => {
+            const checked = await applyChecks();
+            if (checked) {
+                await paint(checked.html || '');
+                applyReview(checked);
+            }
             const response = await request(scope, fields('approve'));
             approvedFile = response.file;
             window.parent.M.core_filepicker.select_file(approvedFile);

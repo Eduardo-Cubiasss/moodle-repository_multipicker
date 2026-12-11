@@ -2,8 +2,9 @@
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
 // The frame of the chooser inside the file picker: the title of the step, the bars above the content, the content that scrolls
-// in its own box and the foot with the action of the step. The chooser fills the height of the dialogue and only its content
-// scrolls, so the title, the bars and the action stay in view.
+// in its own box and the foot with the action of the step. The chooser fills the height of the dialogue and only its body
+// scrolls, so the title and the action stay in view: in the choice, the files and folders, under their bars; in the review, the
+// whole review, its options included, with the bar that leaves files out held at the top.
 // @copyright 2026 Didactika.org
 // @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -78,7 +79,41 @@ body.multipicker-embedded,
         color: var(--dd-muted);
     }
 
-    // The content: the only part that scrolls. The padding keeps the ring of focus of the first cards inside its box.
+    // The body: what the step shows between its bars and its foot.
+    & [data-region="body"] {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: 0.75rem;
+        min-height: 0;
+    }
+
+    // The review scrolls as one, so a long review is not read through a small box under its options. Its help, options and bar
+    // take their place in the body, and the bar stays at the top while the folders and files go by under it.
+    &[data-step="review"] [data-region="body"] {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    &[data-step="review"] :is([data-multipicker-review-actions]:not([hidden]), [data-region="review-head"]) {
+        display: contents;
+    }
+
+    &[data-step="review"] :is([data-region="stage"], .multipicker-results) {
+        flex: none;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    &[data-step="review"] [data-multipicker-reviewbar] {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--dd-surface);
+    }
+
+    // The content of the choice: the only part that scrolls. The padding keeps the ring of focus of the first cards inside its
+    // box.
     & [data-region="stage"] {
         position: relative;
         display: flex;

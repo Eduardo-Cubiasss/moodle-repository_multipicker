@@ -86,6 +86,8 @@ class get_listing extends api {
                 'name' => new external_value(PARAM_TEXT, 'Visible name, without the type of an activity'),
                 'type' => new external_value(PARAM_TEXT, 'Type of the activity the node is, or empty'),
                 'folder' => new external_value(PARAM_BOOL, 'Whether the node is a directory'),
+                'countable' => new external_value(PARAM_BOOL, 'Whether the files inside the directory are counted on its card'),
+                'imported' => new external_value(PARAM_BOOL, 'Whether the file manager already holds this file'),
                 'size' => new external_value(PARAM_TEXT, 'Readable file size'),
                 'author' => new external_value(PARAM_TEXT, 'File author'),
                 'license' => new external_value(PARAM_TEXT, 'File licence'),

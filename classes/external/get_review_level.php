@@ -44,7 +44,6 @@ class get_review_level extends api {
             'scope' => new external_value(PARAM_ALPHANUM, 'Chooser scope token'),
             'path' => new external_value(PARAM_PATH, 'Reviewed destination folder', VALUE_DEFAULT, '/'),
             'page' => new external_value(PARAM_INT, 'Zero-based page', VALUE_DEFAULT, 0),
-            'copymode' => new external_value(PARAM_ALPHA, 'copy or reference', VALUE_DEFAULT, 'copy'),
         ]);
     }
 
@@ -54,18 +53,19 @@ class get_review_level extends api {
      * @param string $scope Chooser scope token.
      * @param string $path Destination folder.
      * @param int $page Zero-based page.
-     * @param string $copymode copy or reference.
      * @return array Review level.
      */
-    public static function execute(string $scope, string $path = '/', int $page = 0, string $copymode = 'copy'): array {
-        $params = self::validate_parameters(self::execute_parameters(), compact('scope', 'path', 'page', 'copymode'));
+    public static function execute(string $scope, string $path = '/', int $page = 0): array {
+        $params = self::validate_parameters(self::execute_parameters(), compact('scope', 'path', 'page'));
         self::open_scope($params['scope']);
         $snapshot = scope_cache::get_preview($params['scope']);
         if (!$snapshot) {
             throw new \moodle_exception('unavailable', 'repository_multipicker');
         }
-        $aliases = $params['copymode'] === 'reference';
-        return review::level($snapshot['operations'], $aliases, $params['path'], max(0, $params['page']));
+        // The rows say the import method of the review they belong to.
+        $aliases = ($snapshot['copymode'] ?? 'copy') === 'reference';
+        return review::level($snapshot['operations'], $aliases, $params['path'], max(0, $params['page']),
+            $snapshot['switched'] ?? []);
     }
 
     /**
