@@ -17,8 +17,8 @@
     }
 
     // The breadcrumb, on one line. Every level but the open one gives up its width first and is cut with an ellipsis, so the
-    // open folder stays in view; the full route is the title of the bar. Every level, the first as well, follows the mark of
-    // a folder, so a route of one level still reads as a place.
+    // open folder stays in view; the full route is the title of the bar. The mark goes between two levels only, never before
+    // the first.
     & [data-region="location"] {
         display: flex;
         align-items: center;
@@ -75,7 +75,7 @@
         }
 
         &:first-child::before {
-            padding-left: 0;
+            content: none;
         }
 
         & > span,

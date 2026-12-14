@@ -273,7 +273,6 @@ export const createActions = (root) => {
             element(Selectors.selectionStatus).removeAttribute('aria-busy');
         }
         element(Selectors.selectionBar).classList.toggle('table-toolbar-selection', count > 0 || (!!counting && selected.size > 0));
-        element(Selectors.clear).hidden = !selected.size && !excluded.size;
         write(Selectors.review, label('review', count));
         // A selection is reviewed once it is counted.
         element(Selectors.review).disabled = !count || busy || !!counting;
@@ -294,7 +293,8 @@ export const createActions = (root) => {
             more.disabled = busy;
         });
         element(Selectors.selectall).disabled = busy;
-        element(Selectors.clear).disabled = busy;
+        // Clearing the selection is always on show, and can be used while something is chosen.
+        element(Selectors.clear).disabled = busy || (!selected.size && !excluded.size);
         element(Selectors.clearSearch).hidden = !query;
         element(Selectors.reviewActions).hidden = !review;
         root.querySelectorAll(Selectors.copyMode + ',' + Selectors.preserve).forEach(control => {

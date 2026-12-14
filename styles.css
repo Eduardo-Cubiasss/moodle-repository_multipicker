@@ -594,7 +594,7 @@ body.multipicker-embedded,
 }
 
 .multipicker-browser .breadcrumb .breadcrumb-item:first-child::before {
-    padding-left: 0;
+    content: none;
 }
 
 .multipicker-browser .breadcrumb .breadcrumb-item > span,
