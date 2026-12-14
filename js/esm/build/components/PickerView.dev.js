@@ -152,7 +152,6 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
     element(Selectors.selectionStatus).removeAttribute("aria-busy");
   }
   element(Selectors.selectionBar).classList.toggle("table-toolbar-selection", count > 0 || counting && selected.size > 0);
-  element(Selectors.clear).hidden = !selected.size && !excluded.size;
   write(Selectors.review, label(root, "review", count));
   element(Selectors.review).disabled = !count || busy || counting;
   element(Selectors.review).hidden = review;
@@ -185,7 +184,7 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
     more.disabled = busy;
   });
   element(Selectors.selectall).disabled = busy;
-  element(Selectors.clear).disabled = busy;
+  element(Selectors.clear).disabled = busy || !selected.size && !excluded.size;
   element(Selectors.clearSearch).hidden = !query;
   element(Selectors.reviewActions).hidden = !review;
   root.querySelectorAll(Selectors.copyMode + "," + Selectors.preserve).forEach((control) => {

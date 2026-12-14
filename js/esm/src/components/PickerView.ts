@@ -234,7 +234,6 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
         element(Selectors.selectionStatus).removeAttribute('aria-busy');
     }
     element(Selectors.selectionBar).classList.toggle('table-toolbar-selection', count > 0 || (counting && selected.size > 0));
-    element(Selectors.clear).hidden = !selected.size && !excluded.size;
     write(Selectors.review, label(root, 'review', count));
     // A selection is reviewed once it is counted.
     element<HTMLButtonElement>(Selectors.review).disabled = !count || busy || counting;
@@ -273,7 +272,8 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
         more.disabled = busy;
     });
     element<HTMLButtonElement>(Selectors.selectall).disabled = busy;
-    element<HTMLButtonElement>(Selectors.clear).disabled = busy;
+    // Clearing the selection is always on show, and can be used while something is chosen.
+    element<HTMLButtonElement>(Selectors.clear).disabled = busy || (!selected.size && !excluded.size);
     element(Selectors.clearSearch).hidden = !query;
     element(Selectors.reviewActions).hidden = !review;
     root.querySelectorAll<HTMLInputElement>(Selectors.copyMode + ',' + Selectors.preserve).forEach(control => {
