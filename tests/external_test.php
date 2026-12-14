@@ -44,6 +44,7 @@ use repository_multipicker\local\scope_cache;
  * @covers \repository_multipicker\local\input
  * @covers \repository_multipicker\local\scope_cache
  * @covers \repository_multipicker\local\selection
+ * @covers \repository_multipicker\output\review
  */
 final class external_test extends \advanced_testcase {
     /**
@@ -145,6 +146,69 @@ final class external_test extends \advanced_testcase {
         $this->assertSame([$two], $listing['selection']);
         $all = select_all::clean_returnvalue(select_all::execute_returns(), select_all::execute('external', $nested));
         $this->assertSame([$two], $all['sources']);
+    }
+
+    /**
+     * Make the review again with the other folder option, from the rules of the review made with the current one.
+     *
+     * @param array $sources Selected source nodes.
+     * @param bool $preserve Folder option of the new review.
+     * @param array $removed Unchecked rows of the review on show.
+     * @param array $kept Rows checked again inside them.
+     * @return array Cleaned response.
+     */
+    private function relayout(array $sources, bool $preserve, array $removed, array $kept = []): array {
+        return prepare_selection::clean_returnvalue(
+            prepare_selection::execute_returns(),
+            prepare_selection::execute('external', 'review', ['sources' => $sources, 'maxfiles' => 5,
+                'preservefolders' => $preserve], $removed, $kept, 0, [], [], [], true)
+        );
+    }
+
+    /**
+     * Changing the folder option of a review keeps its unchecked rows in the new review, unchecked, and every file in the
+     * selection: an unchecked file is a row of its own, and a folder whose files are all unchecked is one rule.
+     */
+    public function test_relayout_keeps_unchecked_rows(): void {
+        $area = $this->fixture();
+        $sources = select_all::execute('external', $area)['sources'];
+        $this->prepare('review', $sources);
+        $files = array_column(get_review_level::execute('external', '/nested/')['nodes'], 'source', 'name');
+
+        $flat = $this->relayout($sources, false, [$files['one.txt']]);
+        $this->assertSame(2, $flat['count']);
+        $this->assertSame([], $flat['excluded']);
+        $this->assertSame(['one.txt', 'two.txt'], array_column($flat['review']['nodes'], 'name'));
+        $this->assertSame([['rule' => $files['one.txt'], 'path' => '/', 'files' => 1]], $flat['unchecked']);
+
+        // An unchecked folder leaves its files unchecked in the flat review, and they make the folder again once it is kept.
+        $flat = $this->relayout($sources, false, ['folder:/nested/']);
+        $this->assertEqualsCanonicalizing([$files['one.txt'], $files['two.txt']], array_column($flat['unchecked'], 'rule'));
+        $folders = $this->relayout($sources, true, array_column($flat['unchecked'], 'rule'));
+        $this->assertSame([['rule' => 'folder:/nested/', 'path' => '/nested/', 'files' => 2]], $folders['unchecked']);
+
+        // A file checked again inside an unchecked folder stays checked.
+        $flat = $this->relayout($sources, false, ['folder:/nested/'], [$files['two.txt']]);
+        $this->assertSame([$files['one.txt']], array_column($flat['unchecked'], 'rule'));
+    }
+
+    /**
+     * When the new folder option would give an unchecked file the name of another file, the unchecked files leave the
+     * selection, as they would on import, so the review can still be made.
+     */
+    public function test_relayout_conflict_leaves_unchecked_files_out(): void {
+        $area = $this->fixture();
+        get_file_storage()->create_file_from_string(['contextid' => scope_cache::get('external')['contextid'],
+            'component' => 'mod_folder', 'filearea' => 'content', 'itemid' => 0, 'filepath' => '/other/',
+            'filename' => 'one.txt'], 'another one');
+        $sources = select_all::execute('external', $area)['sources'];
+        $this->prepare('review', $sources);
+        $files = array_column(get_review_level::execute('external', '/nested/')['nodes'], 'source', 'name');
+
+        $flat = $this->relayout($sources, false, [$files['one.txt']]);
+        $this->assertSame(2, $flat['count']);
+        $this->assertSame([$files['one.txt']], $flat['excluded']);
+        $this->assertSame([], $flat['unchecked']);
     }
 
     /**

@@ -46,7 +46,9 @@ final class selection {
      * @param array $removed Review rules removed from the selection.
      * @param array $kept Review rules kept inside removed folders.
      * @param array $types Review rules imported as aliases, as copies, or with the method they had: aliased, copied, retained.
-     * @return array Counts, exclusions and methods, plus the review level or the approved native file.
+     * @param bool $relayout Whether the rules come from the review made with the other folder option: the review is made
+     *     with the folder option of the selection and the unchecked rows stay in it, unchecked, instead of leaving the selection.
+     * @return array Counts, exclusions and methods, plus the review level, with its unchecked rows, or the approved native file.
      */
     public static function prepare(
         string $token,
@@ -56,26 +58,50 @@ final class selection {
         string $copymode,
         array $removed = [],
         array $kept = [],
-        array $types = []
+        array $types = [],
+        bool $relayout = false
     ): array {
-        if (!in_array($mode, self::MODES, true) || !in_array($copymode, self::COPYMODES, true)) {
+        if (!in_array($mode, self::MODES, true) || !in_array($copymode, self::COPYMODES, true)
+                || ($relayout && $mode !== 'review')) {
             throw new \moodle_exception('unavailable', 'repository_multipicker');
         }
         $types += ['aliased' => [], 'copied' => [], 'retained' => []];
         $retyped = $types['aliased'] || $types['copied'];
         $options['copymode'] = $copymode;
         $options['switched'] = $options['switched'] ?? [];
-        $snapshot = preview::prepare($token, $scope, $options, $mode === 'approve' ? 'approve' : 'display');
+        // The rules name the rows of the review they come from, so they are read in it.
+        $relayout = $relayout && ($removed || $retyped);
+        $reviewed = $options;
+        if ($relayout) {
+            $reviewed['preservefolders'] = !$options['preservefolders'];
+        }
+        $snapshot = preview::prepare($token, $scope, $reviewed, $mode === 'approve' ? 'approve' : 'display');
+        $unchecked = [];
         if ($removed || $retyped) {
             if ($removed) {
                 $changes = preview::exclusions($snapshot['operations'], $removed, $kept);
-                $options['excluded'] = array_values(array_unique(array_merge($options['excluded'], $changes)));
+                if ($relayout) {
+                    $unchecked = $changes;
+                } else {
+                    $options['excluded'] = array_values(array_unique(array_merge($options['excluded'], $changes)));
+                }
             }
             if ($retyped) {
                 [$copymode, $options['switched']] = self::retype($snapshot['operations'], $copymode, $options['switched'], $types);
                 $options['copymode'] = $copymode;
             }
-            $snapshot = preview::prepare($token, $scope, $options);
+            try {
+                $snapshot = preview::prepare($token, $scope, $options);
+            } catch (\moodle_exception $exception) {
+                // When the new folder option gives an unchecked file the name of another, the unchecked files leave the
+                // selection, as they would on import, so the review can be made.
+                if (!$unchecked || $exception->errorcode !== 'conflict') {
+                    throw $exception;
+                }
+                $options['excluded'] = array_values(array_unique(array_merge($options['excluded'], $unchecked)));
+                $unchecked = [];
+                $snapshot = preview::prepare($token, $scope, $options);
+            }
         }
         $operations = $snapshot['operations'];
         $importable = browser::importable($operations);
@@ -86,7 +112,8 @@ final class selection {
         }
         if ($mode === 'review') {
             scope_cache::update($token, [], ['approval']);
-            return $result + ['review' => review::level($operations, $copymode === 'reference', '/', 0, $options['switched'])];
+            return $result + ['review' => review::level($operations, $copymode === 'reference', '/', 0, $options['switched']),
+                'unchecked' => $unchecked ? review::unchecked($operations, $unchecked) : []];
         }
         if (!$operations) {
             throw new \moodle_exception('nothing', 'repository_multipicker');

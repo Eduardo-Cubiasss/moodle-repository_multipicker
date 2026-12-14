@@ -76,7 +76,7 @@ export const request = async(scope, fields) => {
         preservefolders: !!args.preservefolders, copymode: args.copymode, switched: args.switched || []};
     const response = await call('repository_multipicker_prepare_selection', {scope, mode: action, selection,
         removed: args.removed || [], kept: args.kept || [], draftid: args.draftid || 0, aliased: args.aliased || [],
-        copied: args.copied || [], retained: args.retained || []});
+        copied: args.copied || [], retained: args.retained || [], relayout: !!args.relayout});
     const counts = {};
     response.counts.forEach(({source, count}) => {
         counts[source] = count;

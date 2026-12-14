@@ -934,20 +934,24 @@ export const createActions = (root) => {
         switched.clear();
         (response.switched || []).forEach(source => switched.add(source));
     };
+    // The rules of the review: the rows unchecked and those checked again inside them, and the methods chosen for the rows.
+    const reviewRules = () => {
+        const typed = (method) => [...reviewTypes].filter(([, value]) => value === method).map(([key]) => key);
+        return {removed: [...reviewChecks].filter(([, value]) => value).map(([key]) => key),
+            kept: [...reviewChecks].filter(([, value]) => !value).map(([key]) => key),
+            aliased: typed('reference'), copied: typed('copy'), retained: typed('retained')};
+    };
     /**
      * Leave out of the selection what is unchecked in the review and give its files the methods chosen for them, before the
      * review is left or imported. The server works out the files of the rows with the options the review was made with.
      * @returns {Promise<Object|null>} The review without the unchecked rows, or null when nothing changed.
      */
     const applyChecks = async() => {
-        const removed = [...reviewChecks].filter(([, value]) => value).map(([key]) => key);
-        if (!removed.length && !reviewTypes.size) {
+        const rules = reviewRules();
+        if (!rules.removed.length && !reviewTypes.size) {
             return null;
         }
-        const kept = [...reviewChecks].filter(([, value]) => !value).map(([key]) => key);
-        const typed = (method) => [...reviewTypes].filter(([, value]) => value === method).map(([key]) => key);
-        const response = await request(scope, {...fields('review'), preservefolders: applied.preserve ? 1 : 0, removed, kept,
-            aliased: typed('reference'), copied: typed('copy'), retained: typed('retained')});
+        const response = await request(scope, {...fields('review'), preservefolders: applied.preserve ? 1 : 0, ...rules});
         excluded.clear();
         (response.excluded || []).forEach(source => excluded.add(source));
         setMethods(response);
@@ -1062,16 +1066,23 @@ export const createActions = (root) => {
             search();
             element(Selectors.query).focus();
         },
-        // Keeping the folders changes where the files go, so the review is made again with it; if it cannot be used, the
-        // options the review was made with come back.
+        // Keeping the folders changes where the files go, so the review is made again with it, and its rows keep their checks
+        // and methods wherever their files go; if it cannot be used, the options the review was made with come back.
         options: () => run(async() => {
             const previous = applied;
             try {
-                // What is unchecked leaves the selection first, while its rows still match the review on show.
-                await applyChecks();
-                const response = await request(scope, fields('review'));
+                // The server reads the rules in the review on show and names the unchecked rows of the new one.
+                const response = await request(scope, {...fields('review'), ...reviewRules(), relayout: true});
                 await paint(response.html);
+                // Unchecked files that would take the name of another in the new review leave the selection instead.
+                excluded.clear();
+                (response.excluded || []).forEach(source => excluded.add(source));
                 applyReview(response);
+                (response.unchecked || []).forEach(({rule, path, files}) => {
+                    reviewChecks.set(rule, true);
+                    reviewPaths.set(rule, path);
+                    reviewFiles.set(rule, files);
+                });
             } catch (error) {
                 setOptions(previous);
                 throw error;
