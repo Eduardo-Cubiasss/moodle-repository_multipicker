@@ -101,6 +101,65 @@ final class review implements \renderable, \templatable {
     }
 
     /**
+     * The unchecked rows of a review, as the fewest rules that name them: a folder whose files are all unchecked is one rule,
+     * and the other unchecked files are a rule each. Each rule carries the folder of its row and the files it leaves out that
+     * can be imported, so the review counts what Import brings in without asking again.
+     *
+     * @param array $operations Resulting files of the review.
+     * @param array $sources Sources of the unchecked files.
+     * @return array Rules, each with its rule, the destination folder of its row and its importable files.
+     */
+    public static function unchecked(array $operations, array $sources): array {
+        $out = array_flip($sources);
+        $total = [];
+        $left = [];
+        $available = [];
+        $children = [];
+        $files = [];
+        foreach ($operations as $operation) {
+            $unchecked = isset($out[$operation['source']]);
+            $importable = empty($operation['missing']) ? 1 : 0;
+            if ($unchecked) {
+                $files[$operation['filepath']][] = ['rule' => $operation['source'], 'path' => $operation['filepath'],
+                    'files' => $importable];
+            }
+            // Every folder from the one of the file up to the root counts it.
+            $folder = $operation['filepath'];
+            while (true) {
+                $total[$folder] = ($total[$folder] ?? 0) + 1;
+                $left[$folder] = ($left[$folder] ?? 0) + ($unchecked ? 1 : 0);
+                $available[$folder] = ($available[$folder] ?? 0) + ($unchecked ? $importable : 0);
+                if ($folder === '/') {
+                    break;
+                }
+                $parent = substr($folder, 0, strrpos(substr($folder, 0, -1), '/') + 1);
+                $children[$parent][$folder] = true;
+                $folder = $parent;
+            }
+        }
+        $rules = [];
+        $walk = static function (string $folder) use (&$walk, &$rules, $total, $left, $available, $children, $files): void {
+            foreach (array_keys($children[$folder] ?? []) as $child) {
+                if (!$left[$child]) {
+                    continue;
+                }
+                if ($left[$child] === $total[$child]) {
+                    $rules[] = ['rule' => 'folder:' . $child, 'path' => $child, 'files' => $available[$child]];
+                } else {
+                    $walk($child);
+                }
+            }
+            foreach ($files[$folder] ?? [] as $rule) {
+                $rules[] = $rule;
+            }
+        };
+        if (!empty($left['/'])) {
+            $walk('/');
+        }
+        return $rules;
+    }
+
+    /**
      * Summarise skipped files once, above the first page of the review root.
      *
      * @param int $missing Resulting files whose stored content is missing.

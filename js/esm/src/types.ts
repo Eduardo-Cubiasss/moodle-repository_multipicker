@@ -37,7 +37,12 @@ export interface Response {
     html?: string; parent?: string; previous?: boolean; next?: boolean; total?: number; location?: string; crumbs?: Crumb[];
     cards?: Card[]; file?: NativeFile; count?: number; importable?: number; counts?: Record<string, number>;
     sources?: string[] | null; excluded?: string[]; totals?: Array<{source: string; count: number}>;
-    copymode?: string; switched?: string[]; review?: ReviewLevel;
+    copymode?: string; switched?: string[]; review?: ReviewLevel; unchecked?: ReviewRule[];
+}
+
+/** An unchecked row of a review made again: its rule, the destination folder of its row and the files it leaves out. */
+export interface ReviewRule {
+    rule: string; path: string; files: number;
 }
 
 /** An error of a web service, which keeps its code: an unavailable scope is drawn as a state, not as an error. */

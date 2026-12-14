@@ -581,22 +581,22 @@ const createActions = /* @__PURE__ */ __name((root) => {
     switched.clear();
     (response.switched || []).forEach((source) => switched.add(source));
   }, "setMethods");
-  const applyChecks = /* @__PURE__ */ __name(async () => {
-    const removed = [...reviewChecks].filter(([, value]) => value).map(([key]) => key);
-    if (!removed.length && !reviewTypes.size) {
-      return null;
-    }
-    const kept = [...reviewChecks].filter(([, value]) => !value).map(([key]) => key);
+  const reviewRules = /* @__PURE__ */ __name(() => {
     const typed = /* @__PURE__ */ __name((method) => [...reviewTypes].filter(([, value]) => value === method).map(([key]) => key), "typed");
-    const response = await request(scope, {
-      ...fields("review"),
-      preservefolders: applied.preserve ? 1 : 0,
-      removed,
-      kept,
+    return {
+      removed: [...reviewChecks].filter(([, value]) => value).map(([key]) => key),
+      kept: [...reviewChecks].filter(([, value]) => !value).map(([key]) => key),
       aliased: typed("reference"),
       copied: typed("copy"),
       retained: typed("retained")
-    });
+    };
+  }, "reviewRules");
+  const applyChecks = /* @__PURE__ */ __name(async () => {
+    const rules = reviewRules();
+    if (!rules.removed.length && !reviewTypes.size) {
+      return null;
+    }
+    const response = await request(scope, { ...fields("review"), preservefolders: applied.preserve ? 1 : 0, ...rules });
     excluded.clear();
     (response.excluded || []).forEach((source) => excluded.add(source));
     setMethods(response);
@@ -708,15 +708,21 @@ const createActions = /* @__PURE__ */ __name((root) => {
       search();
       element(Selectors.query).focus();
     }, "clearSearch"),
-    // Keeping the folders changes where the files go, so the review is made again with it; if it cannot be used, the
-    // options the review was made with come back.
+    // Keeping the folders changes where the files go, so the review is made again with it, and its rows keep their checks
+    // and methods wherever their files go; if it cannot be used, the options the review was made with come back.
     options: /* @__PURE__ */ __name(() => run(async () => {
       const previous = applied;
       try {
-        await applyChecks();
-        const response = await request(scope, fields("review"));
+        const response = await request(scope, { ...fields("review"), ...reviewRules(), relayout: true });
         await paint(response.html);
+        excluded.clear();
+        (response.excluded || []).forEach((source) => excluded.add(source));
         applyReview(response);
+        (response.unchecked || []).forEach(({ rule, path: path2, files }) => {
+          reviewChecks.set(rule, true);
+          reviewPaths.set(rule, path2);
+          reviewFiles.set(rule, files);
+        });
       } catch (error) {
         setOptions(previous);
         throw error;

@@ -8,7 +8,7 @@
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import type {Card, Crumb, NativeFile, Response, ReviewLevel, ServiceError} from '../types';
+import type {Card, Crumb, NativeFile, Response, ReviewLevel, ReviewRule, ServiceError} from '../types';
 import {fetchOne} from '@moodle/lms/core/ajax';
 import {requireAsync} from '@moodle/lms/core/amd';
 
@@ -96,8 +96,9 @@ export const request = async(scope: string, fields: Fields): Promise<Response> =
     // The review rules that leave rows out or give them a method; none when the review is only asked for.
     const rules = Object.fromEntries(['removed', 'kept', 'aliased', 'copied', 'retained'].map(key => [key, args[key] ?? []]));
     const response = await call<{count: number; importable: number; counts: Array<{source: string; count: number}>;
-        excluded?: string[]; copymode: string; switched: string[]; review?: ReviewLevel; file?: NativeFile}>(
-        'repository_multipicker_prepare_selection', {scope, mode: action, selection, ...rules, draftid: args.draftid || 0});
+        excluded?: string[]; copymode: string; switched: string[]; review?: ReviewLevel; unchecked?: ReviewRule[];
+        file?: NativeFile}>('repository_multipicker_prepare_selection', {scope, mode: action, selection, ...rules,
+        draftid: args.draftid || 0, relayout: !!args.relayout});
     const counts: Record<string, number> = {};
     response.counts.forEach(({source, count}) => {
         counts[source] = count;

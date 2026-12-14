@@ -71,6 +71,9 @@ class prepare_selection extends api {
             'aliased' => $rules('Review rules imported as aliases'),
             'copied' => $rules('Review rules imported as copies'),
             'retained' => $rules('Review rules that keep their import method'),
+            'relayout' => new external_value(PARAM_BOOL,
+                'Whether the review rules come from the review made with the other folder option, whose unchecked rows stay '
+                . 'unchecked in the new review', VALUE_DEFAULT, false),
         ]);
     }
 
@@ -86,7 +89,8 @@ class prepare_selection extends api {
      * @param array $aliased Review rules imported as aliases.
      * @param array $copied Review rules imported as copies.
      * @param array $retained Review rules that keep their import method.
-     * @return array Counts, exclusions and methods, plus the review level or the approved native file.
+     * @param bool $relayout Whether the review rules come from the review made with the other folder option.
+     * @return array Counts, exclusions and methods, plus the review level, with its unchecked rows, or the approved native file.
      */
     public static function execute(
         string $scope,
@@ -97,11 +101,13 @@ class prepare_selection extends api {
         int $draftid = 0,
         array $aliased = [],
         array $copied = [],
-        array $retained = []
+        array $retained = [],
+        bool $relayout = false
     ): array {
         $params = self::validate_parameters(self::execute_parameters(), [
             'scope' => $scope, 'mode' => $mode, 'selection' => $selection, 'removed' => $removed, 'kept' => $kept,
             'draftid' => $draftid, 'aliased' => $aliased, 'copied' => $copied, 'retained' => $retained,
+            'relayout' => $relayout,
         ]);
         $bound = self::open_scope($params['scope'], $params['draftid']);
         $selection = $params['selection'];
@@ -117,7 +123,8 @@ class prepare_selection extends api {
             input::rules($params['removed']),
             input::rules($params['kept']),
             ['aliased' => input::rules($params['aliased']), 'copied' => input::rules($params['copied']),
-                'retained' => input::rules($params['retained'])]
+                'retained' => input::rules($params['retained'])],
+            $params['relayout']
         );
         $counts = [];
         foreach ($result['counts'] as $source => $count) {
@@ -146,6 +153,11 @@ class prepare_selection extends api {
                 new external_value(PARAM_TEXT, 'Encoded source node imported with the other method')
             ),
             'review' => self::review_structure(VALUE_OPTIONAL),
+            'unchecked' => new external_multiple_structure(new external_single_structure([
+                'rule' => new external_value(PARAM_TEXT, 'Unchecked file node, or "folder:" and a destination folder'),
+                'path' => new external_value(PARAM_PATH, 'Destination folder of the row'),
+                'files' => new external_value(PARAM_INT, 'Importable files the row leaves out'),
+            ]), 'Unchecked rows of the review, as the fewest rules', VALUE_OPTIONAL),
             'file' => new external_single_structure([
                 'title' => new external_value(PARAM_TEXT, 'First importable filename'),
                 'source' => new external_value(PARAM_TEXT, 'One-time batch source'),
