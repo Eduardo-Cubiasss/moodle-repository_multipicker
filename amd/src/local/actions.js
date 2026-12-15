@@ -436,6 +436,8 @@ export const createActions = (root) => {
             return item;
         }));
     };
+    // A page of a folder, or of a search whatever its folder, as the pages already listed are kept.
+    const listingKey = (folder, from, terms) => JSON.stringify([terms ? '' : folder, from, terms]);
     /**
      * One page of a folder or of a search.
      * The pages already listed are kept while the chooser is open, so going back to a folder, or opening the tree above it,
@@ -448,7 +450,7 @@ export const createActions = (root) => {
      * @returns {Promise<Object>} Response, with the markup of its nodes.
      */
     const listed = async(source, from, terms = '', nested = false) => {
-        const key = (folder) => JSON.stringify([terms ? '' : folder, from, terms]);
+        const key = (folder) => listingKey(folder, from, terms);
         let response = listings.get(key(source));
         if (!response) {
             response = {...await request(scope, {action: 'list', path: source, page: from, query: terms,
@@ -465,11 +467,29 @@ export const createActions = (root) => {
     // The tree starts at the folder the chooser opened in when the open folder is inside it, and at the top of the way
     // otherwise, so the folders above the open one are on show. A way of more than TREE_LEVELS folders starts lower down, so
     // the tree shows the last TREE_LEVELS levels of it.
-    const wayDown = (way) => {
-        const start = way.indexOf(home ?? (path === '' ? way[way.length - 1] : null));
+    const wayDown = (way, open = path) => {
+        const start = way.indexOf(home ?? (open === '' ? way[way.length - 1] : null));
         return way.slice(Math.max(0, start)).slice(-TREE_LEVELS);
     };
     const treeTop = () => wayDown(route.map(crumb => crumb.path))[0] ?? path;
+    /**
+     * How a load of a folder in the view on show draws itself.
+     * A load that asks the server puts the skeleton in place of the content at once. One whose pages are all kept asks it
+     * nothing and draws the folder at once: it draws the skeleton only if it takes longer than the delay, as a reload does.
+     * @param {string} source Encoded folder.
+     * @param {number} from Zero-based page.
+     * @returns {string} 'fresh' or 'reload'.
+     */
+    const loadMode = (source, from) => {
+        const known = listings.get(listingKey(source, from, query));
+        if (!known || query || root.dataset.layout !== 'tree') {
+            return known ? 'reload' : 'fresh';
+        }
+        // The tree also shows the first page of each folder of the way down to the folder.
+        const way = (known.crumbs || []).map(crumb => crumb.path);
+        const steps = way.length ? wayDown(way, source) : [source];
+        return steps.every(step => listings.has(listingKey(step, 0, ''))) ? 'reload' : 'fresh';
+    };
     const nodeOf = (container, source) => [...container.querySelectorAll(':scope > .multipicker-items > ' + Selectors.node)]
         .find(node => node.dataset.source === source);
     // Another page goes on below the nodes on show.
@@ -785,7 +805,7 @@ export const createActions = (root) => {
             path = previousPath;
             throw error;
         }
-    }, {load: true, mode: 'fresh'});
+    }, {load: true, mode: loadMode(source, 0)});
     const layout = (view) => {
         if (!['cards', 'list', 'tree'].includes(view)) {
             return;
@@ -806,7 +826,7 @@ export const createActions = (root) => {
         });
         if (restart) {
             page = 0;
-            void run(list, {load: true, mode: 'fresh'});
+            void run(list, {load: true, mode: loadMode(path, 0)});
             return;
         }
         if (crossing) {
@@ -817,8 +837,8 @@ export const createActions = (root) => {
         }
         sync();
     };
-    // Another page of the list: its skeleton at once and the pager hidden while it loads; then the focus at the top of the list
-    // and the new range announced.
+    // Another page of the list: its skeleton at once unless it is kept, and the pager hidden while it loads; then the focus at
+    // the top of the list and the new range announced.
     const goTo = (target) => run(async() => {
         const previousPage = page;
         page = target;
@@ -831,7 +851,7 @@ export const createActions = (root) => {
         results.scrollTop = 0;
         results.focus();
         announce(range('showingrange'));
-    }, {load: true, mode: 'fresh'});
+    }, {load: true, mode: loadMode(path, target)});
     // A branch that opens shows the skeleton of its children at once, where they will appear.
     const loadBranch = async(container, shape, before, load) => {
         const placeholder = skeleton(shape, 3);
