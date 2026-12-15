@@ -16,6 +16,8 @@ import { options } from "../services/native";
 const SKELETON_DELAY = 300;
 const ROUTE_PAGES = 10;
 const LISTINGS = 100;
+const CRUMBS = 4;
+const TREE_LEVELS = 4;
 const createActions = /* @__PURE__ */ __name((root) => {
   const selected = /* @__PURE__ */ new Set();
   const excluded = /* @__PURE__ */ new Set();
@@ -179,12 +181,18 @@ const createActions = /* @__PURE__ */ __name((root) => {
   }, "registerChildren");
   const locate = /* @__PURE__ */ __name((response) => {
     const location = element(Selectors.location);
-    const crumbs = response.crumbs?.length ? response.crumbs : [{ name: response.location || "", path: "" }].filter((crumb) => crumb.name);
+    const way = response.crumbs?.length ? response.crumbs : [{ name: response.location || "", path: "" }].filter((crumb) => crumb.name);
+    const crumbs = way.length > CRUMBS ? [way[0], null, ...way.slice(2 - CRUMBS)] : way;
     location.title = response.location || "";
     location.querySelector(".breadcrumb").replaceChildren(...crumbs.map((crumb, index) => {
       const item = document.createElement("li");
       item.className = "breadcrumb-item";
-      if (index === crumbs.length - 1) {
+      if (!crumb) {
+        item.classList.add("multipicker-crumbgap");
+        const gap = document.createElement("span");
+        gap.textContent = "\u2026";
+        item.append(gap);
+      } else if (index === crumbs.length - 1) {
         item.classList.add("active");
         item.setAttribute("aria-current", "location");
         const name = document.createElement("span");
@@ -224,7 +232,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
   const here = /* @__PURE__ */ __name(() => route.length ? route[route.length - 1].path : path, "here");
   const wayDown = /* @__PURE__ */ __name((way) => {
     const start = way.indexOf(home ?? (path === "" ? way[way.length - 1] : ""));
-    return way.slice(Math.max(0, start));
+    return way.slice(Math.max(0, start)).slice(-TREE_LEVELS);
   }, "wayDown");
   const treeTop = /* @__PURE__ */ __name(() => wayDown(route.map((crumb) => crumb.path))[0] ?? path, "treeTop");
   const nodeOf = /* @__PURE__ */ __name((container, source) => [...container.querySelectorAll(
@@ -548,34 +556,87 @@ const createActions = /* @__PURE__ */ __name((root) => {
       container.removeAttribute("aria-busy");
     }
   }, "loadBranch");
-  const tree = /* @__PURE__ */ __name((button, nextPage = 0) => run(async () => {
+  const levelOf = /* @__PURE__ */ __name((node) => {
+    let level = 0;
+    for (let inside = node; inside; inside = inside.parentElement?.closest(Selectors.children)) {
+      level++;
+    }
+    return level;
+  }, "levelOf");
+  const tree = /* @__PURE__ */ __name((button, nextPage = 0) => {
     const node = button.closest(Selectors.node);
+    const source = node.dataset.source;
+    if (!query && !nextPage && !node.querySelector(Selectors.children).dataset.loaded && levelOf(node) >= TREE_LEVELS) {
+      return slide(node, source);
+    }
+    return expand(node, source, nextPage);
+  }, "tree");
+  const fill = /* @__PURE__ */ __name(async (node, source, nextPage) => {
+    const children = node.querySelector(Selectors.children);
+    children.querySelector(":scope > " + Selectors.treePage)?.remove();
+    const wasHidden = children.hidden;
+    children.hidden = false;
+    let response;
+    try {
+      response = await loadBranch(children, "browse", null, () => listed(source, nextPage, "", true));
+    } catch (error) {
+      children.hidden = wasHidden;
+      throw error;
+    }
+    children.insertAdjacentHTML("beforeend", response.html);
+    registerChildren(children, source);
+    void countFiles(children);
+    if (response.next) {
+      children.append(treeMore(nextPage + 1));
+    }
+    children.dataset.complete = String(!response.next);
+    children.dataset.loaded = "true";
+    return response;
+  }, "fill");
+  const expand = /* @__PURE__ */ __name((node, source, nextPage) => run(async () => {
     const children = node.querySelector(Selectors.children);
     if (children.dataset.loaded && !nextPage) {
       children.hidden = !children.hidden;
     } else {
-      const source = node.dataset.source;
-      children.querySelector(":scope > " + Selectors.treePage)?.remove();
-      const wasHidden = children.hidden;
-      children.hidden = false;
-      let response;
-      try {
-        response = await loadBranch(children, "browse", null, () => listed(source, nextPage, "", true));
-      } catch (error) {
-        children.hidden = wasHidden;
-        throw error;
-      }
-      children.insertAdjacentHTML("beforeend", response.html);
-      registerChildren(children, source);
-      void countFiles(children);
-      if (response.next) {
-        children.append(treeMore(nextPage + 1));
-      }
-      children.dataset.complete = String(!response.next);
-      children.dataset.loaded = "true";
+      await fill(node, source, nextPage);
     }
     node.querySelector(Selectors.open)?.setAttribute("aria-expanded", String(!children.hidden));
-  }, { load: true }), "tree");
+  }, { load: true }), "expand");
+  const slide = /* @__PURE__ */ __name((node, source) => run(async () => {
+    const response = await fill(node, source, 0);
+    node.querySelector(Selectors.open)?.setAttribute("aria-expanded", "true");
+    let first = node;
+    while (first.parentElement.closest(Selectors.children)) {
+      first = first.parentElement.closest(Selectors.node);
+    }
+    const lower = first.querySelector(":scope > " + Selectors.children);
+    const more = lower.querySelector(":scope > " + Selectors.treePage);
+    const shown = lower.querySelectorAll(":scope > .multipicker-items > " + Selectors.node).length;
+    const card = node.querySelector(":scope > .card");
+    const before = card.getBoundingClientRect();
+    results.replaceChildren(...lower.childNodes);
+    more?.replaceWith(moreButton());
+    page = more ? Number(more.dataset.multipickerTreepage) - 1 : Math.max(0, Math.ceil(shown / PAGE_SIZE) - 1);
+    path = source;
+    top = first.dataset.source;
+    arrive(response, false);
+    results.scrollTop += card.getBoundingClientRect().top - before.top;
+    const after = card.getBoundingClientRect();
+    const items = results.querySelector(":scope > .multipicker-items");
+    if (items && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const clipped = [];
+      if (results.scrollWidth <= results.clientWidth) {
+        clipped.push("overflow-x");
+      }
+      if (results.scrollHeight <= results.clientHeight) {
+        clipped.push("overflow-y");
+      }
+      clipped.forEach((side) => results.style.setProperty(side, "hidden"));
+      const unclip = /* @__PURE__ */ __name(() => clipped.forEach((side) => results.style.removeProperty(side)), "unclip");
+      const from = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
+      items.animate([{ transform: from }, { transform: "none" }], { duration: 200, easing: "ease-out" }).finished.then(unclip).catch(unclip);
+    }
+  }, { load: true }), "slide");
   const setMethods = /* @__PURE__ */ __name((response) => {
     applied = { ...applied, copymode: response.copymode || applied.copymode };
     switched.clear();

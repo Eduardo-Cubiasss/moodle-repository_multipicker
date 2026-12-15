@@ -118,6 +118,16 @@
         &.active > span {
             padding: 0.125rem 0.5rem;
         }
+
+        // The levels a long way leaves out: an ellipsis that keeps its width, as the full route is the title of the bar.
+        &.multipicker-crumbgap {
+            flex: none;
+            min-width: 0;
+
+            & > span {
+                padding: 0.125rem 0.25rem;
+            }
+        }
     }
 
     // The view control: a segmented control, its buttons touching, the chosen one tinted. Only its outer corners are rounded.

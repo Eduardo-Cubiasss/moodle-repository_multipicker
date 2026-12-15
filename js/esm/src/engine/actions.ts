@@ -22,6 +22,12 @@ const ROUTE_PAGES = 10;
 /** The pages of folders and searches kept while the chooser is open; the oldest give way. */
 const LISTINGS = 100;
 
+/** The levels the breadcrumb shows at most: a longer way shows its first level, an ellipsis and its last two levels. */
+const CRUMBS = 4;
+
+/** The levels of folders the tree shows at most: a deeper way shows its last levels only, a window that slides down with it. */
+const TREE_LEVELS = 4;
+
 /** A page of a folder or of a search, with whether its markup is the content of a folder opened in the tree. */
 type Listing = Response & {nested: boolean};
 
@@ -208,16 +214,23 @@ export const createActions = (root: HTMLElement) => {
             Selectors.check).forEach(check => parents.set(check.value, source));
     };
     // The way up is the breadcrumb: every folder above the open one is a button that opens it; the open folder is the
-    // current item, and the full route the title of the bar.
+    // current item, and the full route the title of the bar. A way longer than CRUMBS levels leaves out the levels between
+    // its first one and its last two, which an ellipsis stands for.
     const locate = (response: Response) => {
         const location = element(Selectors.location);
-        const crumbs = response.crumbs?.length ? response.crumbs
+        const way = response.crumbs?.length ? response.crumbs
             : [{name: response.location || '', path: ''}].filter(crumb => crumb.name);
+        const crumbs: (Crumb | null)[] = way.length > CRUMBS ? [way[0], null, ...way.slice(2 - CRUMBS)] : way;
         location.title = response.location || '';
         location.querySelector('.breadcrumb')!.replaceChildren(...crumbs.map((crumb, index) => {
             const item = document.createElement('li');
             item.className = 'breadcrumb-item';
-            if (index === crumbs.length - 1) {
+            if (!crumb) {
+                item.classList.add('multipicker-crumbgap');
+                const gap = document.createElement('span');
+                gap.textContent = '\u2026';
+                item.append(gap);
+            } else if (index === crumbs.length - 1) {
                 item.classList.add('active');
                 item.setAttribute('aria-current', 'location');
                 const name = document.createElement('span');
@@ -263,10 +276,11 @@ export const createActions = (root: HTMLElement) => {
     // The open folder, as its breadcrumb names it: the folder the chooser opens in is asked for as the empty path.
     const here = () => route.length ? route[route.length - 1].path : path;
     // The tree starts at the folder the chooser opened in when the open folder is inside it, and at the top of the way
-    // otherwise, so the folders above the open one are on show.
+    // otherwise, so the folders above the open one are on show. A way of more than TREE_LEVELS folders starts lower down, so
+    // the tree shows the last TREE_LEVELS levels of it.
     const wayDown = (way: string[]) => {
         const start = way.indexOf(home ?? (path === '' ? way[way.length - 1] : ''));
-        return way.slice(Math.max(0, start));
+        return way.slice(Math.max(0, start)).slice(-TREE_LEVELS);
     };
     const treeTop = () => wayDown(route.map(crumb => crumb.path))[0] ?? path;
     const nodeOf = (container: HTMLElement, source: string) => [...container.querySelectorAll<HTMLElement>(
@@ -644,33 +658,100 @@ export const createActions = (root: HTMLElement) => {
             container.removeAttribute('aria-busy');
         }
     };
-    const tree = (button: HTMLElement, nextPage = 0) => run(async() => {
+    // The level of the tree a node is on, from 1 for the first level.
+    const levelOf = (node: HTMLElement) => {
+        let level = 0;
+        for (let inside: Element | null | undefined = node; inside; inside = inside.parentElement?.closest(Selectors.children)) {
+            level++;
+        }
+        return level;
+    };
+    const tree = (button: HTMLElement, nextPage = 0) => {
         const node = button.closest<HTMLElement>(Selectors.node)!;
+        const source = node.dataset.source!;
+        // Outside a search, a folder whose content would go past the last level of the tree slides the window down one level.
+        if (!query && !nextPage && !node.querySelector<HTMLElement>(Selectors.children)!.dataset.loaded
+            && levelOf(node) >= TREE_LEVELS) {
+            return slide(node, source);
+        }
+        return expand(node, source, nextPage);
+    };
+    // The content of a folder of the tree goes inside it from the page asked for, with Show more when it goes on.
+    const fill = async(node: HTMLElement, source: string, nextPage: number): Promise<Response> => {
+        const children = node.querySelector<HTMLElement>(Selectors.children)!;
+        children.querySelector(':scope > ' + Selectors.treePage)?.remove();
+        const wasHidden = children.hidden;
+        children.hidden = false;
+        let response: Response;
+        try {
+            response = await loadBranch(children, 'browse', null, () => listed(source, nextPage, '', true));
+        } catch (error) {
+            children.hidden = wasHidden;
+            throw error;
+        }
+        children.insertAdjacentHTML('beforeend', response.html!);
+        registerChildren(children, source);
+        void countFiles(children);
+        if (response.next) {
+            children.append(treeMore(nextPage + 1));
+        }
+        children.dataset.complete = String(!response.next);
+        children.dataset.loaded = 'true';
+        return response;
+    };
+    const expand = (node: HTMLElement, source: string, nextPage: number) => run(async() => {
         const children = node.querySelector<HTMLElement>(Selectors.children)!;
         if (children.dataset.loaded && !nextPage) {
             children.hidden = !children.hidden;
         } else {
-            const source = node.dataset.source!;
-            children.querySelector(':scope > ' + Selectors.treePage)?.remove();
-            const wasHidden = children.hidden;
-            children.hidden = false;
-            let response: Response;
-            try {
-                response = await loadBranch(children, 'browse', null, () => listed(source, nextPage, '', true));
-            } catch (error) {
-                children.hidden = wasHidden;
-                throw error;
-            }
-            children.insertAdjacentHTML('beforeend', response.html!);
-            registerChildren(children, source);
-            void countFiles(children);
-            if (response.next) {
-                children.append(treeMore(nextPage + 1));
-            }
-            children.dataset.complete = String(!response.next);
-            children.dataset.loaded = 'true';
+            await fill(node, source, nextPage);
         }
         node.querySelector(Selectors.open)?.setAttribute('aria-expanded', String(!children.hidden));
+    }, {load: true});
+    /**
+     * Open a folder of the last level of the tree in its place and slide the window down one level.
+     * The folder opens as any other and becomes the open one; then the first level gives way to the content of its folder on
+     * the way down. Nothing is drawn again: the folder keeps its place on the screen and the tree slides aside by one level.
+     * @param node Folder node.
+     * @param source Encoded folder.
+     */
+    const slide = (node: HTMLElement, source: string) => run(async() => {
+        const response = await fill(node, source, 0);
+        node.querySelector(Selectors.open)?.setAttribute('aria-expanded', 'true');
+        let first = node;
+        while (first.parentElement!.closest(Selectors.children)) {
+            first = first.parentElement!.closest<HTMLElement>(Selectors.node)!;
+        }
+        const lower = first.querySelector<HTMLElement>(':scope > ' + Selectors.children)!;
+        const more = lower.querySelector<HTMLElement>(':scope > ' + Selectors.treePage);
+        const shown = lower.querySelectorAll(':scope > .multipicker-items > ' + Selectors.node).length;
+        const card = node.querySelector<HTMLElement>(':scope > .card')!;
+        const before = card.getBoundingClientRect();
+        results.replaceChildren(...lower.childNodes);
+        more?.replaceWith(moreButton());
+        page = more ? Number(more.dataset.multipickerTreepage) - 1 : Math.max(0, Math.ceil(shown / PAGE_SIZE) - 1);
+        path = source;
+        top = first.dataset.source!;
+        arrive(response, false);
+        results.scrollTop += card.getBoundingClientRect().top - before.top;
+        const after = card.getBoundingClientRect();
+        const items = results.querySelector<HTMLElement>(':scope > .multipicker-items');
+        if (items && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            // The tree slides from where it was. A scrollbar does not come and go for the room it takes on its way: a side that
+            // does not scroll yet is clipped until it ends.
+            const clipped: string[] = [];
+            if (results.scrollWidth <= results.clientWidth) {
+                clipped.push('overflow-x');
+            }
+            if (results.scrollHeight <= results.clientHeight) {
+                clipped.push('overflow-y');
+            }
+            clipped.forEach(side => results.style.setProperty(side, 'hidden'));
+            const unclip = () => clipped.forEach(side => results.style.removeProperty(side));
+            const from = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
+            items.animate([{transform: from}, {transform: 'none'}], {duration: 200, easing: 'ease-out'}).finished
+                .then(unclip).catch(unclip);
+        }
     }, {load: true});
     // The method of the selection and the sources that take the other one, as the server has them.
     const setMethods = (response: Response) => {
