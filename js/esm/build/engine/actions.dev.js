@@ -210,8 +210,9 @@ const createActions = /* @__PURE__ */ __name((root) => {
       return item;
     }));
   }, "locate");
+  const listingKey = /* @__PURE__ */ __name((folder, from, terms) => JSON.stringify([terms ? "" : folder, from, terms]), "listingKey");
   const listed = /* @__PURE__ */ __name(async (source, from, terms = "", nested = false) => {
-    const key = /* @__PURE__ */ __name((folder) => JSON.stringify([terms ? "" : folder, from, terms]), "key");
+    const key = /* @__PURE__ */ __name((folder) => listingKey(folder, from, terms), "key");
     let response = listings.get(key(source));
     if (!response) {
       const fresh = { ...await request(scope, {
@@ -230,11 +231,20 @@ const createActions = /* @__PURE__ */ __name((root) => {
     return response.nested === nested ? response : { ...response, nested, html: await renderNodes(response.cards || [], terms, nested) };
   }, "listed");
   const here = /* @__PURE__ */ __name(() => route.length ? route[route.length - 1].path : path, "here");
-  const wayDown = /* @__PURE__ */ __name((way) => {
-    const start = way.indexOf(home ?? (path === "" ? way[way.length - 1] : ""));
+  const wayDown = /* @__PURE__ */ __name((way, open = path) => {
+    const start = way.indexOf(home ?? (open === "" ? way[way.length - 1] : ""));
     return way.slice(Math.max(0, start)).slice(-TREE_LEVELS);
   }, "wayDown");
   const treeTop = /* @__PURE__ */ __name(() => wayDown(route.map((crumb) => crumb.path))[0] ?? path, "treeTop");
+  const loadMode = /* @__PURE__ */ __name((source, from) => {
+    const known = listings.get(listingKey(source, from, query));
+    if (!known || query || root.dataset.layout !== "tree") {
+      return known ? "reload" : "fresh";
+    }
+    const way = (known.crumbs || []).map((crumb) => crumb.path);
+    const steps = way.length ? wayDown(way, source) : [source];
+    return steps.every((step) => listings.has(listingKey(step, 0, ""))) ? "reload" : "fresh";
+  }, "loadMode");
   const nodeOf = /* @__PURE__ */ __name((container, source) => [...container.querySelectorAll(
     ":scope > .multipicker-items > " + Selectors.node
   )].find((node) => node.dataset.source === source), "nodeOf");
@@ -503,7 +513,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
       path = previousPath;
       throw error;
     }
-  }, { load: true, mode: "fresh" }), "navigate");
+  }, { load: true, mode: loadMode(source, 0) }), "navigate");
   const layout = /* @__PURE__ */ __name((view) => {
     if (!["cards", "list", "tree"].includes(view)) {
       return;
@@ -521,7 +531,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
     });
     if (restart) {
       page = 0;
-      void run(list, { load: true, mode: "fresh" });
+      void run(list, { load: true, mode: loadMode(path, 0) });
       return;
     }
     if (crossing) {
@@ -544,7 +554,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
     results.scrollTop = 0;
     results.focus();
     announce(range(root, "showingrange", page, total));
-  }, { load: true, mode: "fresh" }), "goTo");
+  }, { load: true, mode: loadMode(path, target) }), "goTo");
   const loadBranch = /* @__PURE__ */ __name(async (container, shape, before, load) => {
     const placeholder = skeleton(shape, 3);
     container.insertBefore(placeholder, before);
