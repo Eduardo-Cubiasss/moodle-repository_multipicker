@@ -637,6 +637,15 @@ body.multipicker-embedded,
     padding: 0.125rem 0.5rem;
 }
 
+.multipicker-browser .breadcrumb .breadcrumb-item.multipicker-crumbgap {
+    flex: none;
+    min-width: 0;
+}
+
+.multipicker-browser .breadcrumb .breadcrumb-item.multipicker-crumbgap > span {
+    padding: 0.125rem 0.25rem;
+}
+
 .multipicker-browser [data-region=layouts].btn-group {
     flex: none;
     margin-left: auto;
