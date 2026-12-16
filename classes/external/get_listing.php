@@ -71,6 +71,9 @@ class get_listing extends api {
         if (isset($listing['selection'])) {
             $result['selection'] = $listing['selection'];
         }
+        if (isset($listing['ancestry'])) {
+            $result['ancestry'] = $listing['ancestry'];
+        }
         return $result;
     }
 
@@ -105,6 +108,14 @@ class get_listing extends api {
             'selection' => new external_multiple_structure(
                 new external_value(PARAM_TEXT, 'Encoded source node'),
                 'Every source of the directory, when it is small enough to select at once',
+                VALUE_OPTIONAL
+            ),
+            'ancestry' => new external_multiple_structure(
+                new external_single_structure([
+                    'source' => new external_value(PARAM_TEXT, 'Encoded file or folder'),
+                    'parent' => new external_value(PARAM_TEXT, 'Encoded folder that holds it'),
+                ]),
+                'For a search, the folder that holds each file found and the one that holds each of those folders',
                 VALUE_OPTIONAL
             ),
         ]);

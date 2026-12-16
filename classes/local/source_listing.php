@@ -66,11 +66,64 @@ final class source_listing {
             static fn($crumb) => ['name' => self::activity_name($crumb['name'], $crumb['path'] ?? '')[0], 'path' => $crumb['path']],
             $listing['path'] ?? []
         );
+        // A search finds files anywhere, so it says where each one is: the chooser then knows the chosen folders that hold it.
+        $ancestry = $search ? ['ancestry' => self::ancestry(array_column($cards, 'source'))] : [];
         // A search of Server files goes on page by page without a total, so its total is unknown (-1).
         return ['cards' => $cards, 'path' => $path, 'page' => max(0, $page), 'total' => $search ? -1 : count($nodes),
             'selection' => $selection,
             'previous' => $page > 0, 'next' => $search ? !empty($listing['pages']) : count($nodes) > ($page + 1) * self::PAGE_SIZE,
-            'parent' => $parent['path'] ?? '', 'location' => implode(' / ', array_column($crumbs, 'name')), 'crumbs' => $crumbs];
+            'parent' => $parent['path'] ?? '', 'location' => implode(' / ', array_column($crumbs, 'name')),
+            'crumbs' => $crumbs] + $ancestry;
+    }
+
+    /**
+     * Where the files a search finds are: the folder that holds each file, and the one that holds each of those folders up to
+     * the top, each pair once.
+     *
+     * The nodes are named as the file browser names them (file_info::get_params()), without a lookup: the folders of the area
+     * of a file from its path, as source_tree names them; its area; and the contexts above it from the path of its context,
+     * which the search has already read. A level that browsing skips, or that an area does not have, is named all the same:
+     * it is never on show, so it is never chosen.
+     *
+     * @param array $sources Encoded files.
+     * @return array Pairs of an encoded node and the encoded folder that holds it.
+     */
+    private static function ancestry(array $sources): array {
+        $node = static fn($contextid, $component = null, $filearea = null, $itemid = null, $filepath = null, $filename = null) =>
+            base64_encode(json_encode(compact('contextid', 'component', 'filearea', 'itemid', 'filepath', 'filename')));
+        $parents = [];
+        foreach ($sources as $source) {
+            $params = json_decode((string)base64_decode($source, true), true);
+            if (!is_array($params) || empty($params['contextid'])
+                    || !isset($params['component'], $params['filearea'], $params['itemid'], $params['filepath'])) {
+                continue;
+            }
+            $context = \context::instance_by_id((int)$params['contextid'], IGNORE_MISSING);
+            if (!$context) {
+                continue;
+            }
+            $way = [$source];
+            $path = $params['filepath'];
+            do {
+                $way[] = $node($context->id, $params['component'], $params['filearea'], $params['itemid'], $path, '.');
+                $above = substr($path, 0, (int)strrpos(rtrim($path, '/'), '/') + 1);
+                $up = strlen($above) < strlen($path);
+                $path = $above;
+            } while ($up);
+            $way[] = $node($context->id, $params['component'], $params['filearea']);
+            foreach ($context->get_parent_context_ids(true) as $contextid) {
+                $way[] = $node((int)$contextid);
+            }
+            // The way up from a node named already is named already.
+            foreach (array_slice($way, 0, -1) as $index => $child) {
+                if (isset($parents[$child])) {
+                    break;
+                }
+                $parents[$child] = $way[$index + 1];
+            }
+        }
+        return array_map(static fn($child, $parent) => ['source' => $child, 'parent' => $parent],
+            array_keys($parents), array_values($parents));
     }
 
     /**
