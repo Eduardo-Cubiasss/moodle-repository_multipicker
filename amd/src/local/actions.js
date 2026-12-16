@@ -10,7 +10,7 @@
  */
 import Selectors from 'repository_multipicker/local/selectors';
 import {renderNodes, request} from 'repository_multipicker/local/repository';
-import {options} from 'repository_multipicker/local/native';
+import {deliver, options} from 'repository_multipicker/local/native';
 
 /** A skeleton that replaces content on show appears after this delay and, once shown, stays at least as long. */
 const SKELETON_DELAY = 300;
@@ -282,7 +282,7 @@ export const createActions = (root) => {
         element(Selectors.review).disabled = !count || busy || !!counting;
         element(Selectors.review).hidden = review;
         const importing = importCount();
-        write(Selectors.import, label('import', importing));
+        write(Selectors.importLabel, label('import', importing));
         element(Selectors.import).hidden = !review;
         // Files with missing content are reviewed but skipped, so they alone cannot be imported; nor can a review whose rows
         // are all unchecked.
@@ -699,10 +699,12 @@ export const createActions = (root) => {
             showWorking(progress, false);
         }
     };
-    // A control that was disabled while an operation ran lost the focus; it gets it back, so the keyboard stays there.
+    // A control that was disabled while an operation ran lost the focus; it gets it back, so the keyboard stays there. A focus
+    // that went to the page around the chooser, such as a dialogue of Moodle, stays there.
     const restoreFocus = (focused) => {
         const lost = !document.activeElement || document.activeElement === document.body;
-        if (lost && focused?.isConnected && !focused.disabled && focused !== document.body) {
+        const away = !!window.frameElement && window.parent.document.activeElement !== window.frameElement;
+        if (lost && !away && focused?.isConnected && !focused.disabled && focused !== document.body) {
             focused.focus();
         }
     };
@@ -1342,7 +1344,9 @@ export const createActions = (root) => {
             reviewFiles.clear();
             sync();
         },
-        // What is unchecked leaves the selection, and the review on show is the one approved.
+        // What is unchecked leaves the selection, and the review on show is the one approved. The file picker imports it while
+        // Import shows that it is working, and the chooser waits for the end: the picker closes when the import succeeds, and
+        // shows its error when it fails.
         "import": () => run(async() => {
             const checked = await applyChecks();
             if (checked) {
@@ -1351,12 +1355,11 @@ export const createActions = (root) => {
             }
             const response = await request(scope, fields('approve'));
             approvedFile = response.file;
-            window.parent.M.core_filepicker.select_file(approvedFile);
-            const confirmation = window.parent.document.querySelector('.file-picker.fp-select .fp-select-confirm');
-            if (!confirmation) {
+            const imported = deliver(approvedFile);
+            if (!imported) {
                 throw new Error(root.dataset.unavailable);
             }
-            confirmation.click();
-        }),
+            await imported;
+        }, {progress: element(Selectors.import)}),
     };
 };
