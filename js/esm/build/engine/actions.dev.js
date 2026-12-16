@@ -12,7 +12,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 import { PAGE_SIZE, pageCount, paged, range, renderFileTotals, renderPicker, rowMethods, text } from "../components/PickerView";
 import Selectors from "../lib/selectors";
 import { renderNodes, request } from "../services/api";
-import { options } from "../services/native";
+import { deliver, options } from "../services/native";
 const SKELETON_DELAY = 300;
 const ROUTE_PAGES = 10;
 const LISTINGS = 100;
@@ -423,7 +423,8 @@ const createActions = /* @__PURE__ */ __name((root) => {
   }, "stopProgress");
   const restoreFocus = /* @__PURE__ */ __name((focused) => {
     const lost = !document.activeElement || document.activeElement === document.body;
-    if (lost && focused instanceof HTMLElement && focused.isConnected && !focused.disabled && focused !== document.body) {
+    const away = !!window.frameElement && window.parent.document.activeElement !== window.frameElement;
+    if (lost && !away && focused instanceof HTMLElement && focused.isConnected && !focused.disabled && focused !== document.body) {
       focused.focus();
     }
   }, "restoreFocus");
@@ -929,7 +930,9 @@ const createActions = /* @__PURE__ */ __name((root) => {
       reviewFiles.clear();
       sync();
     }, "reviewSelectAll"),
-    // What is unchecked leaves the selection, and the review on show is the one approved.
+    // What is unchecked leaves the selection, and the review on show is the one approved. The file picker imports it while
+    // Import shows that it is working, and the chooser waits for the end: the picker closes when the import succeeds, and
+    // shows its error when it fails.
     "import": /* @__PURE__ */ __name(() => run(async () => {
       const checked = await applyChecks();
       if (checked) {
@@ -938,13 +941,12 @@ const createActions = /* @__PURE__ */ __name((root) => {
       }
       const response = await request(scope, fields("approve"));
       approvedFile = response.file;
-      window.parent.M.core_filepicker.select_file(approvedFile);
-      const confirmation = window.parent.document.querySelector(".file-picker.fp-select .fp-select-confirm");
-      if (!confirmation) {
+      const imported = deliver(approvedFile);
+      if (!imported) {
         throw new Error(root.dataset.unavailable);
       }
-      confirmation.click();
-    }), "import")
+      await imported;
+    }, { progress: element(Selectors.import) }), "import")
   };
 }, "createActions");
 export {

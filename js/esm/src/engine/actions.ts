@@ -7,11 +7,11 @@
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import type {Crumb, NativeWindow, NativeFile, Response, ServiceError} from '../types';
+import type {Crumb, NativeFile, Response, ServiceError} from '../types';
 import {PAGE_SIZE, pageCount, paged, range, renderFileTotals, renderPicker, rowMethods, text} from '../components/PickerView';
 import Selectors from '../lib/selectors';
 import {renderNodes, request} from '../services/api';
-import {options} from '../services/native';
+import {deliver, options} from '../services/native';
 
 /** A skeleton that replaces content on show appears after this delay and, once shown, stays at least as long. */
 const SKELETON_DELAY = 300;
@@ -506,9 +506,11 @@ export const createActions = (root: HTMLElement) => {
         }
     };
     // A control that was disabled while an operation ran lost the focus; it gets it back, so the keyboard stays there.
+    // A focus that went to the page around the chooser, such as a dialogue of Moodle, stays there.
     const restoreFocus = (focused: Element | null) => {
         const lost = !document.activeElement || document.activeElement === document.body;
-        if (lost && focused instanceof HTMLElement && focused.isConnected && !(focused as HTMLButtonElement).disabled
+        const away = !!window.frameElement && window.parent.document.activeElement !== window.frameElement;
+        if (lost && !away && focused instanceof HTMLElement && focused.isConnected && !(focused as HTMLButtonElement).disabled
                 && focused !== document.body) {
             focused.focus();
         }
@@ -1060,7 +1062,9 @@ export const createActions = (root: HTMLElement) => {
             reviewFiles.clear();
             sync();
         },
-        // What is unchecked leaves the selection, and the review on show is the one approved.
+        // What is unchecked leaves the selection, and the review on show is the one approved. The file picker imports it while
+        // Import shows that it is working, and the chooser waits for the end: the picker closes when the import succeeds, and
+        // shows its error when it fails.
         "import": () => run(async() => {
             const checked = await applyChecks();
             if (checked) {
@@ -1069,13 +1073,11 @@ export const createActions = (root: HTMLElement) => {
             }
             const response = await request(scope, fields('approve'));
             approvedFile = response.file;
-            (window.parent as NativeWindow).M.core_filepicker.select_file(approvedFile!);
-            const confirmation = window.parent.document
-                .querySelector<HTMLButtonElement>('.file-picker.fp-select .fp-select-confirm');
-            if (!confirmation) {
+            const imported = deliver(approvedFile!);
+            if (!imported) {
                 throw new Error(root.dataset.unavailable);
             }
-            confirmation.click();
-        }),
+            await imported;
+        }, {progress: element(Selectors.import)}),
     };
 };

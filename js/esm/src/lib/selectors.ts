@@ -24,7 +24,7 @@ const Selectors = {
     pagination: '[data-multipicker-pagination]',
     filters: '[data-multipicker-filters]', query: '[data-multipicker-query]', clearSearch: '[data-multipicker-clearsearch]',
     copyMode: '[data-multipicker-copymode]', method: '[data-multipicker-method]',
-    rowMethod: '[data-multipicker-rowmethod]', shows: '[data-multipicker-shows]',
+    rowMethod: '[data-multipicker-rowmethod]', shows: '[data-multipicker-shows]', importLabel: '[data-multipicker-importlabel]',
     preserve: '[data-multipicker-preserve]', methods: '[data-multipicker-methods]', options: '[data-multipicker-options]',
     layout: '[data-multipicker-layout]', node: '[data-multipicker-node]', children: '[data-multipicker-children]',
     treePage: '[data-multipicker-treepage]', folderCount: '[data-multipicker-folder-count]',

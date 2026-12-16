@@ -358,7 +358,7 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
         }
     });
     importing = Math.max(0, importing);
-    write(Selectors.import, label(root, 'import', importing));
+    write(Selectors.importLabel, label(root, 'import', importing));
     element<HTMLButtonElement>(Selectors.import).hidden = !review;
     // Files with missing content are reviewed but skipped, so they alone cannot be imported; nor can a review whose rows are
     // all unchecked.

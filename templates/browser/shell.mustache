@@ -169,7 +169,10 @@
             </nav>
             <button class="btn btn-outline-secondary" type="button" data-multipicker-reviewback hidden>{{#str}}back, repository_multipicker{{/str}}</button>
             <button class="btn btn-primary ms-auto" type="button" data-multipicker-review disabled>{{#str}}review, repository_multipicker{{/str}}</button>
-            <button class="btn btn-primary" type="button" data-multipicker-import hidden>{{#str}}import, repository_multipicker{{/str}}</button>
+            <button class="btn btn-primary" type="button" data-multipicker-import hidden>
+                <span class="spinner-border spinner-border-sm" data-multipicker-spinner aria-hidden="true" hidden></span>
+                <span data-multipicker-importlabel>{{#str}}import, repository_multipicker{{/str}}</span>
+            </button>
         </div>
     </div>
 

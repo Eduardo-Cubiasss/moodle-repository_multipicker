@@ -222,7 +222,7 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
     }
   });
   importing = Math.max(0, importing);
-  write(Selectors.import, label(root, "import", importing));
+  write(Selectors.importLabel, label(root, "import", importing));
   element(Selectors.import).hidden = !review;
   element(Selectors.import).disabled = busy || !importing;
   element(Selectors.reviewBack).hidden = !review;

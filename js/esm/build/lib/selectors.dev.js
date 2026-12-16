@@ -45,6 +45,7 @@ const Selectors = {
   method: "[data-multipicker-method]",
   rowMethod: "[data-multipicker-rowmethod]",
   shows: "[data-multipicker-shows]",
+  importLabel: "[data-multipicker-importlabel]",
   preserve: "[data-multipicker-preserve]",
   methods: "[data-multipicker-methods]",
   options: "[data-multipicker-options]",
