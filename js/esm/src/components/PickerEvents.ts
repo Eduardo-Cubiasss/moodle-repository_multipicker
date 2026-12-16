@@ -73,6 +73,7 @@ export const register = (root: HTMLElement, actions: ReturnType<typeof createAct
     const clicks: Array<[string, (control: HTMLElement) => unknown]> = [
         [Selectors.reviewPage, control => actions.reviewPage(control)],
         [Selectors.reviewToggle, control => actions.reviewToggle(control as HTMLButtonElement)],
+        [Selectors.rowMethod, control => actions.rowMethod(control as HTMLButtonElement)],
         [Selectors.open, control => actions.open(control as HTMLButtonElement)],
         [Selectors.treePage, control => actions.treePage(control as HTMLButtonElement)],
         [Selectors.layout, control => actions.layout(control.dataset.multipickerLayout!)],
@@ -106,10 +107,6 @@ export const register = (root: HTMLElement, actions: ReturnType<typeof createAct
         const target = event.target;
         if (!(target instanceof Element)) {
             return;
-        }
-        // A method that is already chosen is chosen again for the rows checked since, which a change does not say.
-        if (target.matches(Selectors.copyMode)) {
-            actions.retype((target as HTMLInputElement).value);
         }
         if (!target.closest('input, label, button, a')) {
             const check = target.closest(Selectors.card)?.querySelector<HTMLInputElement>(Selectors.check);

@@ -29,6 +29,8 @@ export interface PickerViewState {
     switched: Set<string>;
     /** The aliases of the whole review. */
     reviewAliases: number;
+    /** Whether the owning control accepts aliases, so each row offers its method. */
+    references: boolean;
     count: number;
     importable: number;
     review: boolean;
@@ -136,9 +138,108 @@ export const ruleFor = <T>(rules: Map<string, T>, key: string, path: string): T 
     return value;
 };
 
+/** What the import method of a file of the review comes from: the methods chosen in it and those it was reviewed with. */
+export type MethodState = Pick<PickerViewState, 'reviewTypes' | 'copymode' | 'switched'>;
+
+/**
+ * The import method of a file of the review: the one chosen for it, or the one it was reviewed with.
+ * @param state The methods of the review.
+ * @param key File node.
+ * @param path Destination folder of the row.
+ * @returns copy or reference.
+ */
+const methodOf = ({reviewTypes, copymode, switched}: MethodState, key: string, path: string): string => {
+    const rule = ruleFor(reviewTypes, key, path);
+    if (rule && rule !== 'retained') {
+        return rule;
+    }
+    return (copymode === 'reference') !== switched.has(key) ? 'reference' : 'copy';
+};
+
+/**
+ * The files of a row of the review that can be imported.
+ * @param node Review row.
+ * @returns Files.
+ */
+const importableIn = (node: HTMLElement): number => Number(node.dataset.files || 0) - Number(node.dataset.missing || 0);
+
+/**
+ * The methods of files not on show: the one chosen for them or above them, or those they were reviewed with.
+ * @param rule The method chosen for them or above them.
+ * @param files Files not on show.
+ * @param aliases Those of them reviewed as aliases.
+ * @returns copy, reference, both or none.
+ */
+const unseenMethods = (rule: string | undefined, files: number, aliases: number): string[] => {
+    if (files <= 0) {
+        return [];
+    }
+    if (rule && rule !== 'retained') {
+        return [rule];
+    }
+    return [...(aliases > 0 ? ['reference'] : []), ...(files - aliases > 0 ? ['copy'] : [])];
+};
+
+/**
+ * The import methods of the files of a level of the review, checked or not: those of its rows on show and, from the files and
+ * aliases the server counted in it, those of the rows not yet listed.
+ * @param state The methods of the review.
+ * @param container The level: the results, or what a folder holds.
+ * @param rule The method chosen for the level or above it.
+ * @param files The files of the level that can be imported.
+ * @param aliases Those of them reviewed as aliases.
+ * @param known The methods of the rows already worked out.
+ * @returns copy, reference, both or none.
+ */
+export const methodsIn = (state: MethodState, container: HTMLElement, rule: string | undefined, files: number, aliases: number,
+        known: Map<HTMLElement, Set<string>>): Set<string> => {
+    const methods = new Set<string>();
+    let listed = 0;
+    let listedAliases = 0;
+    container.querySelectorAll<HTMLElement>(':scope > ul > ' + Selectors.reviewNode).forEach(node => {
+        listed += importableIn(node);
+        listedAliases += Number(node.dataset.references || 0);
+        rowMethods(state, node, known).forEach(method => methods.add(method));
+    });
+    if (container.querySelector(':scope > ' + Selectors.reviewPage)) {
+        unseenMethods(rule, files - listed, aliases - listedAliases).forEach(method => methods.add(method));
+    }
+    return methods;
+};
+
+/**
+ * The import methods of the files of a row of the review, checked or not: a file has its own; a folder has those of the rows it
+ * shows and, for a folder not open, those of its files.
+ * @param state The methods of the review.
+ * @param node Review row.
+ * @param known The methods of the rows already worked out.
+ * @returns copy, reference, both or none.
+ */
+export const rowMethods = (state: MethodState, node: HTMLElement, known: Map<HTMLElement, Set<string>>): Set<string> => {
+    if (!known.has(node)) {
+        const key = node.querySelector<HTMLInputElement>(`:scope > ${Selectors.reviewRow} ${Selectors.reviewCheck}`)!.value;
+        const path = node.dataset.path || '/';
+        const files = importableIn(node);
+        const aliases = Number(node.dataset.references || 0);
+        const children = node.querySelector<HTMLElement>(':scope > ' + Selectors.reviewChildren);
+        let methods: Set<string>;
+        if (files <= 0) {
+            methods = new Set();
+        } else if (!children) {
+            methods = new Set([methodOf(state, key, path)]);
+        } else if (children.dataset.loaded) {
+            methods = methodsIn(state, children, ruleFor(state.reviewTypes, key, path), files, aliases, known);
+        } else {
+            methods = new Set(unseenMethods(ruleFor(state.reviewTypes, key, path), files, aliases));
+        }
+        known.set(node, methods);
+    }
+    return known.get(node)!;
+};
+
 export const renderPicker = (root: HTMLElement, state: PickerViewState): void => {
-    const {selected, excluded, parents, folderCounts, reviewChecks, reviewPaths, reviewFiles, reviewTypes, copymode, switched,
-        reviewAliases, count, importable, review, busy, counting, listing, query, page, total} = state;
+    const {selected, excluded, parents, folderCounts, reviewChecks, reviewPaths, reviewFiles, reviewTypes, reviewAliases,
+        references, count, importable, review, busy, counting, listing, query, page, total} = state;
     const element = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
     // Text is written only when it changes, so a control that has the focus is not read again for nothing.
     const write = (selector: string, value: string) => {
@@ -311,61 +412,25 @@ export const renderPicker = (root: HTMLElement, state: PickerViewState): void =>
             check.indeterminate = !all && rows.some(row => row.checked || row.indeterminate);
         }
     });
-    // The import method of a file of the review: the one chosen for it, or the one it was reviewed with.
-    const methodOf = (key: string, path: string) => {
-        const rule = ruleFor(reviewTypes, key, path);
-        if (rule && rule !== 'retained') {
-            return rule;
-        }
-        return (copymode === 'reference') !== switched.has(key) ? 'reference' : 'copy';
-    };
-    // Each file shows its import method, and the method of the options is that of the checked files when they share one.
-    root.querySelectorAll<HTMLElement>(Selectors.reviewNode + '[data-kind="file"]').forEach(node => {
-        const method = methodOf(node.querySelector<HTMLInputElement>(Selectors.reviewCheck)!.value, node.dataset.path || '/');
-        node.querySelectorAll<HTMLElement>(Selectors.method).forEach(chip => {
-            chip.hidden = chip.dataset.multipickerMethod !== method;
+    // Each row shows the import method of its files, checked or not, on the button that changes it, or on its label where
+    // aliases are not offered; a folder with files of each names both, and a row with no file to import names none. The method
+    // of the options is that of every file of the review when they share one.
+    const known = new Map<HTMLElement, Set<string>>();
+    root.querySelectorAll<HTMLElement>(Selectors.reviewNode).forEach(node => {
+        const methods = rowMethods(state, node, known);
+        const row = node.querySelector<HTMLElement>(':scope > ' + Selectors.reviewRow)!;
+        const button = row.querySelector<HTMLButtonElement>(Selectors.rowMethod)!;
+        button.hidden = !references || !methods.size;
+        button.disabled = busy;
+        button.querySelectorAll<HTMLElement>(Selectors.shows).forEach(word => {
+            word.hidden = !methods.has(word.dataset.multipickerShows!);
+        });
+        row.querySelectorAll<HTMLElement>(Selectors.method).forEach(chip => {
+            chip.hidden = references || !methods.has(chip.dataset.multipickerMethod!);
         });
     });
     if (review) {
-        // The methods of the checked files: those of the rows on show, and those of the folders not open and the rows not yet
-        // listed, from the aliases the server says each holds. Files not on show take the method chosen above them, or keep
-        // the one they were reviewed with.
-        const methods = new Set<string>();
-        const unseen = (rule: string | undefined, files: number, aliases: number) => {
-            if (rule && rule !== 'retained') {
-                methods.add(rule);
-                return;
-            }
-            if (aliases > 0) {
-                methods.add('reference');
-            }
-            if (files - aliases > 0) {
-                methods.add('copy');
-            }
-        };
-        const walk = (container: HTMLElement) => {
-            container.querySelectorAll<HTMLElement>(':scope > ul > ' + Selectors.reviewNode).forEach(node => {
-                const check = node.querySelector<HTMLInputElement>(`:scope > ${Selectors.reviewRow} ${Selectors.reviewCheck}`)!;
-                const path = node.dataset.path || '/';
-                const files = Number(node.dataset.files || 0) - Number(node.dataset.missing || 0);
-                if ((!check.checked && !check.indeterminate) || files <= 0) {
-                    return;
-                }
-                const children = node.querySelector<HTMLElement>(':scope > ' + Selectors.reviewChildren);
-                if (!children) {
-                    methods.add(methodOf(check.value, path));
-                } else if (children.dataset.loaded && !children.querySelector(':scope > ' + Selectors.reviewPage)) {
-                    walk(children);
-                } else {
-                    unseen(ruleFor(reviewTypes, check.value, path), files, Number(node.dataset.references || 0));
-                }
-            });
-        };
-        const results = element(Selectors.results);
-        walk(results);
-        if (results.querySelector(':scope > ' + Selectors.reviewPage)) {
-            unseen(reviewTypes.get('folder:/'), importable, reviewAliases);
-        }
+        const methods = methodsIn(state, element(Selectors.results), reviewTypes.get('folder:/'), importable, reviewAliases, known);
         root.querySelectorAll<HTMLInputElement>(Selectors.copyMode).forEach(radio => {
             radio.checked = methods.size === 1 && methods.has(radio.value);
         });

@@ -45,6 +45,58 @@ const ruleFor = /* @__PURE__ */ __name((rules, key, path) => {
   });
   return value;
 }, "ruleFor");
+const methodOf = /* @__PURE__ */ __name(({ reviewTypes, copymode, switched }, key, path) => {
+  const rule = ruleFor(reviewTypes, key, path);
+  if (rule && rule !== "retained") {
+    return rule;
+  }
+  return copymode === "reference" !== switched.has(key) ? "reference" : "copy";
+}, "methodOf");
+const importableIn = /* @__PURE__ */ __name((node) => Number(node.dataset.files || 0) - Number(node.dataset.missing || 0), "importableIn");
+const unseenMethods = /* @__PURE__ */ __name((rule, files, aliases) => {
+  if (files <= 0) {
+    return [];
+  }
+  if (rule && rule !== "retained") {
+    return [rule];
+  }
+  return [...aliases > 0 ? ["reference"] : [], ...files - aliases > 0 ? ["copy"] : []];
+}, "unseenMethods");
+const methodsIn = /* @__PURE__ */ __name((state, container, rule, files, aliases, known) => {
+  const methods = /* @__PURE__ */ new Set();
+  let listed = 0;
+  let listedAliases = 0;
+  container.querySelectorAll(":scope > ul > " + Selectors.reviewNode).forEach((node) => {
+    listed += importableIn(node);
+    listedAliases += Number(node.dataset.references || 0);
+    rowMethods(state, node, known).forEach((method) => methods.add(method));
+  });
+  if (container.querySelector(":scope > " + Selectors.reviewPage)) {
+    unseenMethods(rule, files - listed, aliases - listedAliases).forEach((method) => methods.add(method));
+  }
+  return methods;
+}, "methodsIn");
+const rowMethods = /* @__PURE__ */ __name((state, node, known) => {
+  if (!known.has(node)) {
+    const key = node.querySelector(`:scope > ${Selectors.reviewRow} ${Selectors.reviewCheck}`).value;
+    const path = node.dataset.path || "/";
+    const files = importableIn(node);
+    const aliases = Number(node.dataset.references || 0);
+    const children = node.querySelector(":scope > " + Selectors.reviewChildren);
+    let methods;
+    if (files <= 0) {
+      methods = /* @__PURE__ */ new Set();
+    } else if (!children) {
+      methods = /* @__PURE__ */ new Set([methodOf(state, key, path)]);
+    } else if (children.dataset.loaded) {
+      methods = methodsIn(state, children, ruleFor(state.reviewTypes, key, path), files, aliases, known);
+    } else {
+      methods = new Set(unseenMethods(ruleFor(state.reviewTypes, key, path), files, aliases));
+    }
+    known.set(node, methods);
+  }
+  return known.get(node);
+}, "rowMethods");
 const renderPicker = /* @__PURE__ */ __name((root, state) => {
   const {
     selected,
@@ -55,9 +107,8 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
     reviewPaths,
     reviewFiles,
     reviewTypes,
-    copymode,
-    switched,
     reviewAliases,
+    references,
     count,
     importable,
     review,
@@ -217,56 +268,22 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
       check.indeterminate = !all && rows.some((row) => row.checked || row.indeterminate);
     }
   });
-  const methodOf = /* @__PURE__ */ __name((key, path) => {
-    const rule = ruleFor(reviewTypes, key, path);
-    if (rule && rule !== "retained") {
-      return rule;
-    }
-    return copymode === "reference" !== switched.has(key) ? "reference" : "copy";
-  }, "methodOf");
-  root.querySelectorAll(Selectors.reviewNode + '[data-kind="file"]').forEach((node) => {
-    const method = methodOf(node.querySelector(Selectors.reviewCheck).value, node.dataset.path || "/");
-    node.querySelectorAll(Selectors.method).forEach((chip) => {
-      chip.hidden = chip.dataset.multipickerMethod !== method;
+  const known = /* @__PURE__ */ new Map();
+  root.querySelectorAll(Selectors.reviewNode).forEach((node) => {
+    const methods = rowMethods(state, node, known);
+    const row = node.querySelector(":scope > " + Selectors.reviewRow);
+    const button = row.querySelector(Selectors.rowMethod);
+    button.hidden = !references || !methods.size;
+    button.disabled = busy;
+    button.querySelectorAll(Selectors.shows).forEach((word) => {
+      word.hidden = !methods.has(word.dataset.multipickerShows);
+    });
+    row.querySelectorAll(Selectors.method).forEach((chip) => {
+      chip.hidden = references || !methods.has(chip.dataset.multipickerMethod);
     });
   });
   if (review) {
-    const methods = /* @__PURE__ */ new Set();
-    const unseen = /* @__PURE__ */ __name((rule, files, aliases) => {
-      if (rule && rule !== "retained") {
-        methods.add(rule);
-        return;
-      }
-      if (aliases > 0) {
-        methods.add("reference");
-      }
-      if (files - aliases > 0) {
-        methods.add("copy");
-      }
-    }, "unseen");
-    const walk = /* @__PURE__ */ __name((container) => {
-      container.querySelectorAll(":scope > ul > " + Selectors.reviewNode).forEach((node) => {
-        const check = node.querySelector(`:scope > ${Selectors.reviewRow} ${Selectors.reviewCheck}`);
-        const path = node.dataset.path || "/";
-        const files = Number(node.dataset.files || 0) - Number(node.dataset.missing || 0);
-        if (!check.checked && !check.indeterminate || files <= 0) {
-          return;
-        }
-        const children = node.querySelector(":scope > " + Selectors.reviewChildren);
-        if (!children) {
-          methods.add(methodOf(check.value, path));
-        } else if (children.dataset.loaded && !children.querySelector(":scope > " + Selectors.reviewPage)) {
-          walk(children);
-        } else {
-          unseen(ruleFor(reviewTypes, check.value, path), files, Number(node.dataset.references || 0));
-        }
-      });
-    }, "walk");
-    const results = element(Selectors.results);
-    walk(results);
-    if (results.querySelector(":scope > " + Selectors.reviewPage)) {
-      unseen(reviewTypes.get("folder:/"), importable, reviewAliases);
-    }
+    const methods = methodsIn(state, element(Selectors.results), reviewTypes.get("folder:/"), importable, reviewAliases, known);
     root.querySelectorAll(Selectors.copyMode).forEach((radio) => {
       radio.checked = methods.size === 1 && methods.has(radio.value);
     });
@@ -283,11 +300,13 @@ const renderPicker = /* @__PURE__ */ __name((root, state) => {
 export {
   PAGE_SIZE,
   label,
+  methodsIn,
   pageCount,
   paged,
   range,
   renderFileTotals,
   renderPicker,
+  rowMethods,
   ruleFor,
   text
 };

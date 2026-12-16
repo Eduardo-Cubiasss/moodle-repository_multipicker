@@ -9,7 +9,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { PAGE_SIZE, pageCount, paged, range, renderFileTotals, renderPicker, ruleFor, text } from "../components/PickerView";
+import { PAGE_SIZE, pageCount, paged, range, renderFileTotals, renderPicker, rowMethods, text } from "../components/PickerView";
 import Selectors from "../lib/selectors";
 import { renderNodes, request } from "../services/api";
 import { options } from "../services/native";
@@ -133,6 +133,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
     copymode: applied.copymode,
     switched,
     reviewAliases,
+    references,
     count,
     importable,
     review,
@@ -895,18 +896,33 @@ const createActions = /* @__PURE__ */ __name((root) => {
       reviewFiles.set(check.value, Math.max(0, Number(node.dataset.files || 0) - Number(node.dataset.missing || 0)));
       sync();
     }, "reviewCheck"),
-    // The method chosen in the options goes to the checked rows, and the unchecked ones keep theirs: the rule of each row
-    // already reviewed is worked out again. Nothing is asked of the server until the review is left or imported.
+    // The method chosen in the options goes to every file of the review, checked or not, in place of those chosen for its
+    // rows. Nothing is asked of the server until the review is left or imported.
     retype: /* @__PURE__ */ __name((method) => {
-      const rules = /* @__PURE__ */ new Map([["folder:/", method]]);
-      (/* @__PURE__ */ new Set([...reviewChecks.keys(), ...reviewTypes.keys()])).forEach((key) => {
-        const path2 = reviewPaths.get(key) ?? key.slice(7);
-        rules.set(key, ruleFor(reviewChecks, key, path2) ? ruleFor(reviewTypes, key, path2) ?? "retained" : method);
-      });
       reviewTypes.clear();
-      rules.forEach((value, key) => reviewTypes.set(key, value));
+      reviewTypes.set("folder:/", method);
       sync();
     }, "retype"),
+    // The button of a row gives the other method to its file, or to every file of its folder, checked or not, in place of
+    // those chosen inside it; a folder with files of each takes copies first.
+    rowMethod: /* @__PURE__ */ __name((button) => {
+      if (busy || button.disabled) {
+        return;
+      }
+      const node = button.closest(Selectors.reviewNode);
+      const key = node.querySelector(`:scope > ${Selectors.reviewRow} ${Selectors.reviewCheck}`).value;
+      const path2 = node.dataset.path || "/";
+      const methods = rowMethods({ reviewTypes, copymode: applied.copymode, switched }, node, /* @__PURE__ */ new Map());
+      if (node.dataset.kind === "folder") {
+        [...reviewTypes.keys()].forEach((other) => {
+          if (other !== key && (reviewPaths.get(other) ?? other.slice(7)).startsWith(path2)) {
+            reviewTypes.delete(other);
+          }
+        });
+      }
+      reviewTypes.set(key, methods.size === 1 && methods.has("copy") ? "reference" : "copy");
+      sync();
+    }, "rowMethod"),
     // Every row is checked again, also in the folders that are not open.
     reviewSelectAll: /* @__PURE__ */ __name(() => {
       reviewChecks.clear();

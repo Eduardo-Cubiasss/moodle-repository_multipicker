@@ -384,6 +384,12 @@
             padding-left: 1.625rem;
         }
 
+        // The button of the method is touched, not pointed at: it takes the height of a small control.
+        & .multipicker-rowmethod {
+            min-height: var(--dd-h-sm);
+            padding-inline: 0.625rem;
+        }
+
         // Import follows Back to selection, at the start of the foot.
         & [data-region="foot"] [data-multipicker-import] {
             margin-inline-start: 0;

@@ -437,6 +437,44 @@
         gap: 0.25rem;
     }
 
+    // The method of a row is its chip made a button, with the mark of a change after the method it names; a folder with files
+    // of each names both.
+    & .multipicker-rowmethod {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 1.5rem;
+        border: 0;
+        cursor: pointer;
+        transition: background-color var(--dd-ease), box-shadow var(--dd-ease);
+
+        &:hover {
+            --dd-c-soft-2: color-mix(in srgb, var(--dd-c) 28%, var(--dd-surface));
+        }
+
+        &:focus-visible {
+            outline: 0;
+            box-shadow: 0 0 0 0.2rem var(--dd-ring);
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.65;
+        }
+
+        & > [data-multipicker-shows]:not([hidden]) ~ [data-multipicker-shows]:not([hidden])::before {
+            content: "+";
+            margin-inline-end: 0.25rem;
+        }
+
+        & > .icon {
+            width: auto;
+            height: auto;
+            margin: 0;
+            font-size: 0.875em;
+        }
+    }
+
     & [data-multipicker-reviewtoggle] .icon {
         transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
     }

@@ -43,6 +43,8 @@ const Selectors = {
   clearSearch: "[data-multipicker-clearsearch]",
   copyMode: "[data-multipicker-copymode]",
   method: "[data-multipicker-method]",
+  rowMethod: "[data-multipicker-rowmethod]",
+  shows: "[data-multipicker-shows]",
   preserve: "[data-multipicker-preserve]",
   methods: "[data-multipicker-methods]",
   options: "[data-multipicker-options]",

@@ -8,7 +8,7 @@
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import type {Crumb, NativeWindow, NativeFile, Response, ServiceError} from '../types';
-import {PAGE_SIZE, pageCount, paged, range, renderFileTotals, renderPicker, ruleFor, text} from '../components/PickerView';
+import {PAGE_SIZE, pageCount, paged, range, renderFileTotals, renderPicker, rowMethods, text} from '../components/PickerView';
 import Selectors from '../lib/selectors';
 import {renderNodes, request} from '../services/api';
 import {options} from '../services/native';
@@ -177,8 +177,8 @@ export const createActions = (root: HTMLElement) => {
         results.innerHTML = html;
     };
     const sync = () => renderPicker(root, {selected, excluded, parents, folderCounts, reviewChecks, reviewPaths, reviewFiles,
-        reviewTypes, copymode: applied.copymode, switched, reviewAliases, count, importable, review, busy, counting: !!counting,
-        listing, query, page, total});
+        reviewTypes, copymode: applied.copymode, switched, reviewAliases, references, count, importable, review, busy,
+        counting: !!counting, listing, query, page, total});
     // Once nodes are on show, the folders whose files are counted get their number, asked a page at a time without holding the
     // chooser. A folder is asked once; one that cannot be counted keeps no number, as do all when the request fails, since the
     // numbers only describe the folders.
@@ -1027,16 +1027,31 @@ export const createActions = (root: HTMLElement) => {
             reviewFiles.set(check.value, Math.max(0, Number(node.dataset.files || 0) - Number(node.dataset.missing || 0)));
             sync();
         },
-        // The method chosen in the options goes to the checked rows, and the unchecked ones keep theirs: the rule of each row
-        // already reviewed is worked out again. Nothing is asked of the server until the review is left or imported.
+        // The method chosen in the options goes to every file of the review, checked or not, in place of those chosen for its
+        // rows. Nothing is asked of the server until the review is left or imported.
         retype: (method: string) => {
-            const rules = new Map([['folder:/', method]]);
-            new Set([...reviewChecks.keys(), ...reviewTypes.keys()]).forEach(key => {
-                const path = reviewPaths.get(key) ?? key.slice(7);
-                rules.set(key, ruleFor(reviewChecks, key, path) ? ruleFor(reviewTypes, key, path) ?? 'retained' : method);
-            });
             reviewTypes.clear();
-            rules.forEach((value, key) => reviewTypes.set(key, value));
+            reviewTypes.set('folder:/', method);
+            sync();
+        },
+        // The button of a row gives the other method to its file, or to every file of its folder, checked or not, in place of
+        // those chosen inside it; a folder with files of each takes copies first.
+        rowMethod: (button: HTMLButtonElement) => {
+            if (busy || button.disabled) {
+                return;
+            }
+            const node = button.closest<HTMLElement>(Selectors.reviewNode)!;
+            const key = node.querySelector<HTMLInputElement>(`:scope > ${Selectors.reviewRow} ${Selectors.reviewCheck}`)!.value;
+            const path = node.dataset.path || '/';
+            const methods = rowMethods({reviewTypes, copymode: applied.copymode, switched}, node, new Map());
+            if (node.dataset.kind === 'folder') {
+                [...reviewTypes.keys()].forEach(other => {
+                    if (other !== key && (reviewPaths.get(other) ?? other.slice(7)).startsWith(path)) {
+                        reviewTypes.delete(other);
+                    }
+                });
+            }
+            reviewTypes.set(key, methods.size === 1 && methods.has('copy') ? 'reference' : 'copy');
             sync();
         },
         // Every row is checked again, also in the folders that are not open.

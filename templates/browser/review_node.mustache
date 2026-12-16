@@ -17,9 +17,11 @@
 {{!
     @template repository_multipicker/browser/review_node
 
-    One destination file or folder in the review tree: a checkbox that keeps it in the import, what it becomes and, at the end
-    of a folder, the chevron that opens it. The row carries the files and aliases it holds, so Import and the import method say
-    what the checked rows bring in without asking the server, and a file shows both methods so the one chosen for it is shown.
+    One destination file or folder in the review tree: a checkbox that keeps it in the import, what it becomes, the button that
+    changes the import method of its files, checked or not, and, at the end of a folder, the chevron that opens it. The row
+    carries the files and aliases it holds, so Import says what the checked rows bring in and the rows and the import method say
+    how their files come in without asking the server; a row names both methods, so the one of its files is shown, and a folder
+    with files of each shows both. Where aliases are not offered, a file keeps the label of its method instead of the button.
 
     @copyright 2026 Didactika.org
     @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
@@ -60,6 +62,12 @@
             <span class="badge badge-soft text-bg-primary" data-multipicker-method="reference" {{^aliases}}hidden{{/aliases}}>{{#str}}referenceshort, repository_multipicker{{/str}}</span>
             {{/missing}}
             {{/folder}}
+            <button type="button" class="badge badge-soft text-bg-primary multipicker-rowmethod" data-multipicker-rowmethod hidden>
+                <span class="visually-hidden">{{#str}}copymode, repository_multipicker{{/str}}, {{name}}:</span>
+                <span data-multipicker-shows="copy">{{#str}}copyshort, repository_multipicker{{/str}}</span>
+                <span data-multipicker-shows="reference">{{#str}}referenceshort, repository_multipicker{{/str}}</span>
+                {{#pix}}i/switch, core{{/pix}}
+            </button>
         </span>
         {{#folder}}
         <button type="button" class="btn btn-link btn-icon btn-sm" data-multipicker-reviewtoggle aria-expanded="false"
