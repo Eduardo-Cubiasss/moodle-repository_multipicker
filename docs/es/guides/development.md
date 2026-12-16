@@ -27,7 +27,7 @@ Archivos locales (selección múltiple) es un plugin de repositorio. `lib.php` c
 El selector está escrito como módulos AMD en `amd/src`:
 
 - `browser.js` es el punto de entrada, y `local/controller.js`, `local/actions.js` y `local/listeners.js` contienen su estado y sus eventos;
-- `local/repository.js` llama a los servicios web y `local/native.js` lee las opciones del gestor de archivos al que pertenece;
+- `local/repository.js` llama a los servicios web y `local/native.js` lee las opciones del gestor de archivos al que pertenece y le entrega el lote aprobado mediante la confirmación del selector de archivos, que rellena y confirma sin mostrarla;
 - `local/picker_host.js` y `local/theme.js` se ejecutan en la página del formulario, alrededor del selector de archivos de Moodle, y llevan su tamaño, su tema y sus colores al selector.
 
 Recompile `amd/build` desde la carpeta del plugin:

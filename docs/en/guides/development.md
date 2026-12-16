@@ -27,7 +27,7 @@ Server files multipicker is a repository plugin. `lib.php` holds `repository_mul
 The chooser is written as AMD modules in `amd/src`:
 
 - `browser.js` is the entry point, and `local/controller.js`, `local/actions.js` and `local/listeners.js` hold its state and its events;
-- `local/repository.js` calls the web services and `local/native.js` reads the options of the owning file manager;
+- `local/repository.js` calls the web services and `local/native.js` reads the options of the owning file manager and hands it the approved batch through the confirmation of the file picker, which it fills in and confirms without showing it;
 - `local/picker_host.js` and `local/theme.js` run in the page of the form, around the file picker of Moodle, and carry its size, theme and colours into the chooser.
 
 Rebuild `amd/build` from the folder of the plugin:

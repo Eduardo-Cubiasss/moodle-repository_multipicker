@@ -6,16 +6,16 @@ order: 31
 
 After **Review _n_ files**, the chooser shows the second step, **Review the import**: every file your selection produces, at the path it will have in the file manager. Every row starts checked, and every checked file will be imported.
 
-<Screenshot src="asset:review.webp" alt="The review step, with the import method, the Keep folders option, the folders and files that will be created and the Import 9 files button" caption="The review shows the destination: folders first, then files, each folder with the number of files it holds." />
+<Screenshot src="asset:review.webp" alt="The review step, with the import method, the Keep folders option, the folders and files that will be created, each with the button of its method, and the Import 9 files button" caption="The review shows the destination: folders first, then files, each folder with the number of files it holds." />
 
 ## Choose how the files are imported
 
 | Option | What it does |
 |---|---|
-| **Import method** | **Make a copy of each file**, or **Create an alias of each file**. The method you choose goes to the checked files; the unchecked ones keep theirs. Each file shows its own, **Copy** or **Alias**, and when the checked files do not share one, neither option is selected. Aliases are offered only when the file manager accepts them; otherwise the files are copied and the option is not shown |
+| **Import method** | **Make a copy of each file**, or **Create an alias of each file**. The method you choose goes to every file of the review, checked or not. When they do not share one, neither option is selected. Aliases are offered only when the file manager accepts them; otherwise the files are copied, the option is not shown and each file says **Copy** |
 | **Keep folders** | On, the selected folders and their subfolders are created under the destination. Off, every file goes directly into the destination. It is on at first |
 
-To give a method to only some files, uncheck the others, choose the method, and check everything again with **Select all files** before importing: one import can mix copies and aliases.
+Each row shows its method on a button, **Copy** or **Alias**. Select it to change it: on a file it changes its own; on a folder, that of everything it holds, also what you have not opened. A folder with copies and aliases shows both, and selecting it makes everything a copy first. The checkboxes only decide what is imported: an unchecked row changes its method too, and keeps it if you check it again. So one import can mix copies and aliases.
 
 Changing **Keep folders** makes the review again, so the list shows where each file goes. What you had unchecked stays in it, unchecked, wherever its files go: an unchecked folder becomes its unchecked files when the folders are not kept, and the other way round. Only if an unchecked file would then take the name of another does it leave the selection, as it would on import. [How an import works](page:concepts/how-an-import-works#where-each-file-goes) shows where each file goes with each choice.
 
@@ -36,7 +36,7 @@ If a file conflicts with another, or the selection goes beyond a limit of the fi
 
 ## Import
 
-Select **Import _n_ files**. Only the checked files are imported, each with its method. The file picker closes and the files appear in the file manager, in the folder that was open. **Save changes** in the form to keep them; cancelling the form discards them, as with any file you add.
+Select **Import _n_ files**. Only the checked files are imported, each with its method; when it takes a while, the button shows a spinner meanwhile. The file picker then closes and the files appear in the file manager, in the folder that was open. If the import fails, Moodle shows the error and the review stays open so you can try again. **Save changes** in the form to keep them; cancelling the form discards them, as with any file you add.
 
 To change the selection instead, select **Back to selection**. Your selection is kept, without what you unchecked, and each file keeps the method you gave it.
 

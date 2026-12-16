@@ -6,16 +6,16 @@ order: 31
 
 Tras **Revisar _n_ archivos**, el selector muestra el segundo paso, **Revisar la importación**: cada archivo que produce su selección, en la ruta que tendrá en el gestor de archivos. Todas las filas empiezan marcadas, y se importarán todos los archivos marcados.
 
-<Screenshot src="asset:review.webp" alt="El paso de revisión, con el método de importación, la opción Mantener carpetas, las carpetas y archivos que se crearán y el botón para importar 9 archivos" caption="La revisión muestra el destino: primero las carpetas y luego los archivos, cada carpeta con el número de archivos que contiene." />
+<Screenshot src="asset:review.webp" alt="El paso de revisión, con el método de importación, la opción Mantener carpetas, las carpetas y archivos que se crearán, cada uno con el botón de su método, y el botón para importar 9 archivos" caption="La revisión muestra el destino: primero las carpetas y luego los archivos, cada carpeta con el número de archivos que contiene." />
 
 ## Elegir cómo se importan los archivos
 
 | Opción | Qué hace |
 |---|---|
-| **Método de importación** | **Hacer una copia de cada archivo** o **Crear un enlace a cada archivo**. El método que elige se aplica a los archivos marcados; los desmarcados conservan el suyo. Cada archivo muestra el suyo, **Copia** o **Enlace**, y cuando los archivos marcados no comparten uno, no aparece ninguna opción seleccionada. Los enlaces solo se ofrecen cuando el gestor de archivos los acepta; si no, los archivos se copian y la opción no se muestra |
+| **Método de importación** | **Hacer una copia de cada archivo** o **Crear un enlace a cada archivo**. El método que elige se aplica a todos los archivos de la revisión, marcados o no. Cuando no comparten uno, no aparece ninguna opción seleccionada. Los enlaces solo se ofrecen cuando el gestor de archivos los acepta; si no, los archivos se copian, la opción no se muestra y cada archivo indica **Copia** |
 | **Mantener carpetas** | Activado, las carpetas seleccionadas y sus subcarpetas se crean dentro del destino. Desactivado, cada archivo va directamente al destino. Al principio está activado |
 
-Para dar un método solo a algunos archivos, desmarque los demás, elija el método y vuelva a marcarlo todo con **Seleccionar todos los archivos** antes de importar: una importación puede mezclar copias y enlaces.
+Cada fila muestra su método en un botón, **Copia** o **Enlace**. Selecciónelo para cambiarlo: en un archivo cambia el suyo; en una carpeta, el de todo lo que contiene, también lo que no ha abierto. Una carpeta con copias y enlaces muestra los dos, y al seleccionarla pasa primero todo a copia. Las casillas solo deciden qué se importa: una fila desmarcada también cambia de método, y lo conserva si la vuelve a marcar. Así, una importación puede mezclar copias y enlaces.
 
 Cambiar **Mantener carpetas** rehace la revisión, de modo que la lista muestra adónde va cada archivo. Lo que había desmarcado sigue en ella, desmarcado, vayan donde vayan sus archivos: una carpeta desmarcada se convierte en sus archivos desmarcados cuando no se mantienen las carpetas, y al revés. Solo si un archivo desmarcado tomara entonces el nombre de otro sale de la selección, como lo haría al importar. [Cómo funciona una importación](page:concepts/how-an-import-works#adónde-va-cada-archivo) muestra adónde va cada archivo con cada opción.
 
@@ -36,7 +36,7 @@ Si un archivo entra en conflicto con otro, o la selección supera un límite del
 
 ## Importar
 
-Seleccione **Importar _n_ archivos**. Solo se importan los archivos marcados, cada uno con su método. El selector de archivos se cierra y los archivos aparecen en el gestor de archivos, en la carpeta que estaba abierta. Seleccione **Guardar cambios** en el formulario para conservarlos; cancelar el formulario los descarta, como con cualquier archivo que añada.
+Seleccione **Importar _n_ archivos**. Solo se importan los archivos marcados, cada uno con su método; si tarda, el botón muestra mientras tanto un indicador de carga. Después, el selector de archivos se cierra y los archivos aparecen en el gestor de archivos, en la carpeta que estaba abierta. Si la importación falla, Moodle muestra el error y la revisión sigue abierta para volver a intentarlo. Seleccione **Guardar cambios** en el formulario para conservarlos; cancelar el formulario los descarta, como con cualquier archivo que añada.
 
 Para cambiar la selección, seleccione **Volver a la selección**. Su selección se conserva, sin lo que ha desmarcado, y cada archivo conserva el método que le dio.
 
