@@ -180,6 +180,13 @@ const createActions = /* @__PURE__ */ __name((root) => {
   const registerChildren = /* @__PURE__ */ __name((container, source) => {
     container.querySelectorAll(":scope > .multipicker-items > .multipicker-node > .card " + Selectors.check).forEach((check) => parents.set(check.value, source));
   }, "registerChildren");
+  const register = /* @__PURE__ */ __name((response, container, folder) => {
+    if (response.ancestry) {
+      response.ancestry.forEach((link) => parents.set(link.source, link.parent));
+    } else {
+      registerChildren(container, folder);
+    }
+  }, "register");
   const locate = /* @__PURE__ */ __name((response) => {
     const location = element(Selectors.location);
     const way = response.crumbs?.length ? response.crumbs : [{ name: response.location || "", path: "" }].filter((crumb) => crumb.name);
@@ -295,7 +302,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
     }
     arrive(response, silent);
     top = query ? path : here();
-    registerChildren(results, top);
+    register(response, results, top);
     void countFiles(results);
   }, "listPage");
   const listTree = /* @__PURE__ */ __name(async ({ silent = false } = {}) => {
@@ -763,7 +770,9 @@ const createActions = /* @__PURE__ */ __name((root) => {
       }
       chosen.forEach((source) => {
         selected.add(source);
-        parents.set(source, query ? path : here());
+        if (!query) {
+          parents.set(source, here());
+        }
       });
       excluded.clear();
       await recount();
@@ -836,7 +845,7 @@ const createActions = /* @__PURE__ */ __name((root) => {
       const nodes = appendNodes(results, response.html);
       page = requested;
       pages = { previous: true, next: !!response.next };
-      registerChildren(results, top);
+      register(response, results, top);
       void countFiles(results);
       if (!response.next) {
         button.remove();

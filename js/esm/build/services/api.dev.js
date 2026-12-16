@@ -28,13 +28,10 @@ const renderNodes = /* @__PURE__ */ __name((cards, query, nested) => render("res
 const request = /* @__PURE__ */ __name(async (scope, fields) => {
   const { action, ...args } = fields;
   if (action === "list") {
-    const response2 = await call("repository_multipicker_get_listing", {
-      scope,
-      path: args.path || "",
-      page: args.page || 0,
-      query: args.query || "",
-      draftid: args.draftid || 0
-    });
+    const response2 = await call(
+      "repository_multipicker_get_listing",
+      { scope, path: args.path || "", page: args.page || 0, query: args.query || "", draftid: args.draftid || 0 }
+    );
     const html = await renderNodes(response2.cards, String(args.query || ""), !!args.nested);
     return { ...response2, html, sources: response2.selection ?? null };
   }

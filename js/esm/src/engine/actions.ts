@@ -213,6 +213,15 @@ export const createActions = (root: HTMLElement) => {
         container.querySelectorAll<HTMLInputElement>(':scope > .multipicker-items > .multipicker-node > .card ' +
             Selectors.check).forEach(check => parents.set(check.value, source));
     };
+    // The nodes of a folder are in it. The files a search finds are where the server says, wherever the search was made, so
+    // a file inside a chosen folder shows as chosen.
+    const register = (response: Response, container: HTMLElement, folder: string) => {
+        if (response.ancestry) {
+            response.ancestry.forEach(link => parents.set(link.source, link.parent));
+        } else {
+            registerChildren(container, folder);
+        }
+    };
     // The way up is the breadcrumb: every folder above the open one is a button that opens it; the open folder is the
     // current item, and the full route the title of the bar. A way longer than CRUMBS levels leaves out the levels between
     // its first one and its last two, which an ellipsis stands for.
@@ -354,7 +363,7 @@ export const createActions = (root: HTMLElement) => {
         }
         arrive(response, silent);
         top = query ? path : here();
-        registerChildren(results, top);
+        register(response, results, top);
         void countFiles(results);
     };
     /**
@@ -894,9 +903,12 @@ export const createActions = (root: HTMLElement) => {
                 fail(new Error(root.dataset.limit), false);
                 return;
             }
+            // The sources of a search stay where their results say, not in the open folder.
             chosen.forEach(source => {
                 selected.add(source);
-                parents.set(source, query ? path : here());
+                if (!query) {
+                    parents.set(source, here());
+                }
             });
             excluded.clear();
             await recount();
@@ -972,7 +984,7 @@ export const createActions = (root: HTMLElement) => {
             const nodes = appendNodes(results, response.html!);
             page = requested;
             pages = {previous: true, next: !!response.next};
-            registerChildren(results, top);
+            register(response, results, top);
             void countFiles(results);
             if (!response.next) {
                 button.remove();

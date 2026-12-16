@@ -8,7 +8,7 @@
  * @author Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import type {Card, Crumb, NativeFile, Response, ReviewLevel, ReviewRule, ServiceError} from '../types';
+import type {Card, Crumb, Link, NativeFile, Response, ReviewLevel, ReviewRule, ServiceError} from '../types';
 import {fetchOne} from '@moodle/lms/core/ajax';
 import {requireAsync} from '@moodle/lms/core/amd';
 
@@ -72,8 +72,8 @@ export const request = async(scope: string, fields: Fields): Promise<Response> =
     const {action, ...args} = fields;
     if (action === 'list') {
         const response = await call<{cards: Card[]; total: number; previous: boolean; next: boolean; parent: string;
-            location: string; crumbs: Crumb[]; selection?: string[]}>('repository_multipicker_get_listing', {scope,
-            path: args.path || '', page: args.page || 0, query: args.query || '', draftid: args.draftid || 0});
+            location: string; crumbs: Crumb[]; selection?: string[]; ancestry?: Link[]}>('repository_multipicker_get_listing',
+            {scope, path: args.path || '', page: args.page || 0, query: args.query || '', draftid: args.draftid || 0});
         const html = await renderNodes(response.cards, String(args.query || ''), !!args.nested);
         return {...response, html, sources: response.selection ?? null};
     }

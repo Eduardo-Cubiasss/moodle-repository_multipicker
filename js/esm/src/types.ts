@@ -43,7 +43,12 @@ export interface Response {
     html?: string; parent?: string; previous?: boolean; next?: boolean; total?: number; location?: string; crumbs?: Crumb[];
     cards?: Card[]; file?: NativeFile; count?: number; importable?: number; counts?: Record<string, number>;
     sources?: string[] | null; excluded?: string[]; totals?: Array<{source: string; count: number}>;
-    copymode?: string; switched?: string[]; review?: ReviewLevel; unchecked?: ReviewRule[];
+    copymode?: string; switched?: string[]; review?: ReviewLevel; unchecked?: ReviewRule[]; ancestry?: Link[];
+}
+
+/** Where a file a search finds is: the folder that holds a file or folder, as get_listing names them. */
+export interface Link {
+    source: string; parent: string;
 }
 
 /** An unchecked row of a review made again: its rule, the destination folder of its row and the files it leaves out. */
