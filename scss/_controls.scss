@@ -148,8 +148,9 @@
             border-color: var(--dd-line-hover);
         }
 
+        // A group of radios with none checked is indeterminate too: when the files have both methods, no radio looks chosen.
         &:checked,
-        &:indeterminate {
+        &:indeterminate[type="checkbox"] {
             border-color: var(--dd-primary);
             background-color: var(--dd-primary);
         }

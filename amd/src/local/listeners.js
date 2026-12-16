@@ -73,6 +73,7 @@ export const register = (root, actions) => {
     const clicks = [
         [Selectors.reviewPage, control => actions.reviewPage(control)],
         [Selectors.reviewToggle, control => actions.reviewToggle(control)],
+        [Selectors.rowMethod, control => actions.rowMethod(control)],
         [Selectors.open, control => actions.open(control)],
         [Selectors.treePage, control => actions.treePage(control)],
         [Selectors.layout, control => actions.layout(control.dataset.multipickerLayout)],
@@ -106,10 +107,6 @@ export const register = (root, actions) => {
         const target = event.target;
         if (!(target instanceof Element)) {
             return;
-        }
-        // A method that is already chosen is chosen again for the rows checked since, which a change does not say.
-        if (target.matches(Selectors.copyMode)) {
-            actions.retype(target.value);
         }
         if (!target.closest('input, label, button, a')) {
             const check = target.closest(Selectors.card)?.querySelector(Selectors.check);

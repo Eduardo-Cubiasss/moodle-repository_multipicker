@@ -335,15 +335,25 @@ export const createActions = (root) => {
                 check.indeterminate = !all && rows.some(row => row.checked || row.indeterminate);
             }
         });
-        // Each file shows its import method, and the method of the options is that of the checked files when they share one.
-        root.querySelectorAll(Selectors.reviewNode + '[data-kind="file"]').forEach(node => {
-            const method = methodOf(node.querySelector(Selectors.reviewCheck).value, node.dataset.path || '/');
-            node.querySelectorAll(Selectors.method).forEach(chip => {
-                chip.hidden = chip.dataset.multipickerMethod !== method;
+        // Each row shows the import method of its files, checked or not, on the button that changes it, or on its label where
+        // aliases are not offered; a folder with files of each names both, and a row with no file to import names none. The
+        // method of the options is that of every file of the review when they share one.
+        const known = new Map();
+        root.querySelectorAll(Selectors.reviewNode).forEach(node => {
+            const methods = rowMethods(node, known);
+            const row = node.querySelector(':scope > ' + Selectors.reviewRow);
+            const button = row.querySelector(Selectors.rowMethod);
+            button.hidden = !references || !methods.size;
+            button.disabled = busy;
+            button.querySelectorAll(Selectors.shows).forEach(word => {
+                word.hidden = !methods.has(word.dataset.multipickerShows);
+            });
+            row.querySelectorAll(Selectors.method).forEach(chip => {
+                chip.hidden = references || !methods.has(chip.dataset.multipickerMethod);
             });
         });
         if (review) {
-            const methods = checkedMethods();
+            const methods = methodsIn(results, reviewTypes.get('folder:/'), importable, reviewAliases, known);
             root.querySelectorAll(Selectors.copyMode).forEach(radio => {
                 radio.checked = methods.size === 1 && methods.has(radio.value);
             });
@@ -983,47 +993,67 @@ export const createActions = (root) => {
         });
         return Math.max(0, total);
     };
+    // The files of a row of the review that can be imported.
+    const importableIn = (node) => Number(node.dataset.files || 0) - Number(node.dataset.missing || 0);
+    // The methods of files not on show: the one chosen for them or above them, or those they were reviewed with.
+    const unseenMethods = (rule, files, aliases) => {
+        if (files <= 0) {
+            return [];
+        }
+        if (rule && rule !== 'retained') {
+            return [rule];
+        }
+        return [...(aliases > 0 ? ['reference'] : []), ...(files - aliases > 0 ? ['copy'] : [])];
+    };
     /**
-     * The import methods of the files that are checked: those of the rows on show, and those of the folders not open and the
-     * rows not yet listed, from the aliases the server says each holds.
+     * The import methods of the files of a row of the review, checked or not: a file has its own; a folder has those of the rows
+     * it shows and, for a folder not open, those of its files.
+     * @param {HTMLElement} node Review row.
+     * @param {Map} known The methods of the rows already worked out.
      * @returns {Set<string>} copy, reference, both or none.
      */
-    const checkedMethods = () => {
+    const rowMethods = (node, known) => {
+        if (!known.has(node)) {
+            const key = node.querySelector(':scope > ' + Selectors.reviewRow + ' ' + Selectors.reviewCheck).value;
+            const path = node.dataset.path || '/';
+            const files = importableIn(node);
+            const aliases = Number(node.dataset.references || 0);
+            const children = node.querySelector(':scope > ' + Selectors.reviewChildren);
+            let methods;
+            if (files <= 0) {
+                methods = new Set();
+            } else if (!children) {
+                methods = new Set([methodOf(key, path)]);
+            } else if (children.dataset.loaded) {
+                methods = methodsIn(children, ruleFor(reviewTypes, key, path), files, aliases, known);
+            } else {
+                methods = new Set(unseenMethods(ruleFor(reviewTypes, key, path), files, aliases));
+            }
+            known.set(node, methods);
+        }
+        return known.get(node);
+    };
+    /**
+     * The import methods of the files of a level of the review, checked or not: those of its rows on show and, from the files
+     * and aliases the server counted in it, those of the rows not yet listed.
+     * @param {HTMLElement} container The level: the results, or what a folder holds.
+     * @param {string|undefined} rule The method chosen for the level or above it.
+     * @param {number} files The files of the level that can be imported.
+     * @param {number} aliases Those of them reviewed as aliases.
+     * @param {Map} known The methods of the rows already worked out.
+     * @returns {Set<string>} copy, reference, both or none.
+     */
+    const methodsIn = (container, rule, files, aliases, known) => {
         const methods = new Set();
-        // Files not on show take the method chosen above them, or keep the one they were reviewed with.
-        const unseen = (rule, files, aliases) => {
-            if (rule && rule !== 'retained') {
-                methods.add(rule);
-                return;
-            }
-            if (aliases > 0) {
-                methods.add('reference');
-            }
-            if (files - aliases > 0) {
-                methods.add('copy');
-            }
-        };
-        const walk = (container) => {
-            container.querySelectorAll(':scope > ul > ' + Selectors.reviewNode).forEach(node => {
-                const check = node.querySelector(':scope > ' + Selectors.reviewRow + ' ' + Selectors.reviewCheck);
-                const path = node.dataset.path || '/';
-                const files = Number(node.dataset.files || 0) - Number(node.dataset.missing || 0);
-                if ((!check.checked && !check.indeterminate) || files <= 0) {
-                    return;
-                }
-                const children = node.querySelector(':scope > ' + Selectors.reviewChildren);
-                if (!children) {
-                    methods.add(methodOf(check.value, path));
-                } else if (children.dataset.loaded && !children.querySelector(':scope > ' + Selectors.reviewPage)) {
-                    walk(children);
-                } else {
-                    unseen(ruleFor(reviewTypes, check.value, path), files, Number(node.dataset.references || 0));
-                }
-            });
-        };
-        walk(results);
-        if (results.querySelector(':scope > ' + Selectors.reviewPage)) {
-            unseen(reviewTypes.get('folder:/'), importable, reviewAliases);
+        let listed = 0;
+        let listedAliases = 0;
+        container.querySelectorAll(':scope > ul > ' + Selectors.reviewNode).forEach(node => {
+            listed += importableIn(node);
+            listedAliases += Number(node.dataset.references || 0);
+            rowMethods(node, known).forEach(method => methods.add(method));
+        });
+        if (container.querySelector(':scope > ' + Selectors.reviewPage)) {
+            unseenMethods(rule, files - listed, aliases - listedAliases).forEach(method => methods.add(method));
         }
         return methods;
     };
@@ -1279,16 +1309,31 @@ export const createActions = (root) => {
             reviewFiles.set(check.value, Math.max(0, Number(node.dataset.files || 0) - Number(node.dataset.missing || 0)));
             sync();
         },
-        // The method chosen in the options goes to the checked rows, and the unchecked ones keep theirs: the rule of each row
-        // already reviewed is worked out again. Nothing is asked of the server until the review is left or imported.
+        // The method chosen in the options goes to every file of the review, checked or not, in place of those chosen for its
+        // rows. Nothing is asked of the server until the review is left or imported.
         retype: (method) => {
-            const rules = new Map([['folder:/', method]]);
-            new Set([...reviewChecks.keys(), ...reviewTypes.keys()]).forEach(key => {
-                const path = reviewPaths.get(key) ?? key.slice(7);
-                rules.set(key, ruleFor(reviewChecks, key, path) ? ruleFor(reviewTypes, key, path) ?? 'retained' : method);
-            });
             reviewTypes.clear();
-            rules.forEach((value, key) => reviewTypes.set(key, value));
+            reviewTypes.set('folder:/', method);
+            sync();
+        },
+        // The button of a row gives the other method to its file, or to every file of its folder, checked or not, in place of
+        // those chosen inside it; a folder with files of each takes copies first.
+        rowMethod: (button) => {
+            if (busy || button.disabled) {
+                return;
+            }
+            const node = button.closest(Selectors.reviewNode);
+            const key = node.querySelector(':scope > ' + Selectors.reviewRow + ' ' + Selectors.reviewCheck).value;
+            const path = node.dataset.path || '/';
+            const methods = rowMethods(node, new Map());
+            if (node.dataset.kind === 'folder') {
+                [...reviewTypes.keys()].forEach(other => {
+                    if (other !== key && (reviewPaths.get(other) ?? other.slice(7)).startsWith(path)) {
+                        reviewTypes.delete(other);
+                    }
+                });
+            }
+            reviewTypes.set(key, methods.size === 1 && methods.has('copy') ? 'reference' : 'copy');
             sync();
         },
         // Every row is checked again, also in the folders that are not open.
