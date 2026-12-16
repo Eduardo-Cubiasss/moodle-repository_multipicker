@@ -28,7 +28,7 @@ Server files multipicker is a repository plugin. `lib.php` holds `repository_mul
 In this line the chooser is written in TypeScript, as ES modules in `js/esm/src`, and the build that Moodle serves is committed in `js/esm/build`:
 
 - `Picker.ts` is the entry point, `engine/actions.ts` holds the state of the selection and the review, and `components/PickerEvents.ts` and `components/PickerView.ts` hold the events and the drawing;
-- `services/api.ts` calls the web services through `@moodle/lms/core/ajax` and renders the Mustache templates in the browser, and `services/native.ts` reads the options of the owning file manager;
+- `services/api.ts` calls the web services through `@moodle/lms/core/ajax` and renders the Mustache templates in the browser, and `services/native.ts` reads the options of the owning file manager and hands it the approved batch through the confirmation of the file picker, which it fills in and confirms without showing it;
 - `lib/selectors.ts` and `types.ts` hold the shared selectors and types.
 
 `browser.php` starts the chooser with `js_call_amd('repository_multipicker/browser', 'init', …)`. No AMD module has that name: the callback of the hook `before_requirejs_config` maps it to `Picker`, which RequireJS loads through the ESM bridge of Moodle (`core/esm!`).

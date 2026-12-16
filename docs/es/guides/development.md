@@ -28,7 +28,7 @@ Archivos locales (selección múltiple) es un plugin de repositorio. `lib.php` c
 En esta línea el selector está escrito en TypeScript, como módulos ES en `js/esm/src`, y la compilación que sirve Moodle está incluida en `js/esm/build`:
 
 - `Picker.ts` es el punto de entrada, `engine/actions.ts` contiene el estado de la selección y de la revisión, y `components/PickerEvents.ts` y `components/PickerView.ts` contienen los eventos y el dibujo;
-- `services/api.ts` llama a los servicios web mediante `@moodle/lms/core/ajax` y renderiza las plantillas Mustache en el navegador, y `services/native.ts` lee las opciones del gestor de archivos al que pertenece;
+- `services/api.ts` llama a los servicios web mediante `@moodle/lms/core/ajax` y renderiza las plantillas Mustache en el navegador, y `services/native.ts` lee las opciones del gestor de archivos al que pertenece y le entrega el lote aprobado mediante la confirmación del selector de archivos, que rellena y confirma sin mostrarla;
 - `lib/selectors.ts` y `types.ts` contienen los selectores y los tipos compartidos.
 
 `browser.php` arranca el selector con `js_call_amd('repository_multipicker/browser', 'init', …)`. Ningún módulo AMD tiene ese nombre: la retrollamada del hook `before_requirejs_config` lo asocia a `Picker`, que RequireJS carga mediante el puente ESM de Moodle (`core/esm!`).
